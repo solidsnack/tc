@@ -1,0 +1,191 @@
+:root {
+    color-scheme: light dark;
+    --page: #fbfaf8;
+    --band: #f1eee8;
+    --ink: #1c1b19;
+    --muted: #6f6a62;
+    --rule: #dcd7cf;
+    --code: #efebe4;
+    --link: #9a3412;
+    --serif: Charter, 'Bitstream Charter', 'Sitka Text', Cambria, serif;
+    --sans: system-ui, sans-serif;
+    --mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Segoe UI Mono',
+        Menlo, Consolas, 'Liberation Mono', monospace;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --page: #151413;
+        --band: #1e1c1a;
+        --ink: #e9e6e1;
+        --muted: #9d978e;
+        --rule: #37332e;
+        --code: #26231f;
+        --link: #f0a37a;
+    }
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--page);
+    color: var(--ink);
+    font: 1.0625rem/1.65 var(--serif);
+    text-size-adjust: 100%;
+}
+
+header {
+    padding: 1.5rem 1rem;
+    background: var(--band);
+    border-bottom: 1px solid var(--rule);
+}
+
+/* The clock: TC8 and TCX, then TC20, then TC5, BC5 and BC8. The gaps
+   between the cells show the color of the grid, as rules. */
+.clock {
+    display: grid;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 1px;
+    max-width: 48rem;
+    margin: 0 auto;
+    overflow: hidden;
+    background: var(--rule);
+    border: 1px solid var(--rule);
+    border-radius: 0.5rem;
+}
+
+.clock > div {
+    grid-column: span 2;
+    padding: 0.75rem 0.5rem;
+    background: var(--page);
+    text-align: center;
+}
+
+.clock > .half {
+    grid-column: span 3;
+}
+
+.clock > .whole {
+    grid-column: span 6;
+}
+
+.clock dt {
+    color: var(--muted);
+    font: 600 0.75rem/1 var(--sans);
+    letter-spacing: 0.1em;
+}
+
+/* Monospaced, so that the codes don't shift as they change, and with a
+   slashed zero, unlike the O of P9. */
+.clock dd {
+    min-height: 1.2em;
+    margin: 0.5rem 0 0;
+    font: clamp(1rem, 4.2vw, 1.75rem)/1.2 var(--mono);
+    font-variant-numeric: slashed-zero;
+    white-space: nowrap;
+}
+
+.clock > .whole dd {
+    font-size: clamp(1.125rem, 5.5vw, 2.5rem);
+}
+
+main {
+    max-width: 46rem;
+    margin: 0 auto;
+    padding: 1rem 1rem 4rem;
+}
+
+h1,
+h2,
+h3,
+h4 {
+    line-height: 1.25;
+}
+
+h1 {
+    margin: 1.5rem 0 1rem;
+    font-size: 2rem;
+}
+
+h2 {
+    margin: 2.5rem 0 1rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--rule);
+    font-size: 1.5rem;
+}
+
+h3 {
+    margin: 2rem 0 0.75rem;
+    font-size: 1.25rem;
+}
+
+h4 {
+    margin: 1.5rem 0 0.5rem;
+    font-size: 1.0625rem;
+}
+
+a {
+    color: var(--link);
+}
+
+ul {
+    padding-left: 1.5rem;
+}
+
+code {
+    padding: 0.1em 0.3em;
+    background: var(--code);
+    border-radius: 0.25rem;
+    font-family: var(--mono);
+    font-size: 0.875em;
+    font-variant-numeric: slashed-zero;
+}
+
+pre {
+    overflow-x: auto;
+    padding: 1rem 1.25rem;
+    background: var(--code);
+    border-radius: 0.5rem;
+    font-size: 0.875rem;
+    line-height: 1.55;
+}
+
+pre code {
+    padding: 0;
+    background: none;
+    font-size: inherit;
+}
+
+/* Wide tables scroll, rather than the page. */
+table {
+    display: block;
+    width: max-content;
+    max-width: 100%;
+    margin: 1.25rem 0;
+    overflow-x: auto;
+    border-spacing: 0;
+    font-size: 0.9375rem;
+}
+
+th,
+td {
+    padding: 0.4rem 0.9rem 0.4rem 0;
+    border-bottom: 1px solid var(--rule);
+    text-align: left;
+}
+
+th {
+    color: var(--muted);
+    font: 600 0.8125rem/1.4 var(--sans);
+    letter-spacing: 0.04em;
+}
+
+/* The characters of each place are spaced out in ASCII order. */
+td code {
+    white-space: pre;
+}

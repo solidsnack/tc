@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description"
+        content="Sortable, short, purely alphanumeric timestamps.">
+    <title>TimeCodes</title>
+    <link rel="stylesheet" href="style.css">
+    <script defer
+        src="https://cdn.jsdelivr.net/npm/marked@18.1.1/lib/marked.umd.js"
+        integrity="sha384-rATToyt6602Jnq8c7w8HZwmyOUgPL7mzxX01FBWoV48ns/EgkakGozpES+PnaYOI"
+        crossorigin="anonymous"></script>
+    <script type="module" src="main.js"></script>
+</head>
+<body>
+    <header>
+        <dl class="clock">
+            <div class="half"><dt>TC8</dt><dd id="tc8"></dd></div>
+            <div class="half"><dt>TCX</dt><dd id="tcx"></dd></div>
+            <div class="whole"><dt>TC20</dt><dd id="tc20"></dd></div>
+            <div><dt>TC5</dt><dd id="tc5"></dd></div>
+            <div><dt>BC5</dt><dd id="bc5"></dd></div>
+            <div><dt>BC8</dt><dd id="bc8"></dd></div>
+        </dl>
+    </header>
+    <main>
+        <p>The specification is in <a href="specification.md">Markdown</a>.</p>
+    </main>
+</body>
+</html>
