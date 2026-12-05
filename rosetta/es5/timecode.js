@@ -13,13 +13,14 @@
 // timecode.decode(code) gives the time a TimeCode of any length stands for,
 // as an RFC 3339 timestamp in UTC, with as many digits of the fraction of
 // the second as needed. A Date holds only milliseconds, so a timestamp keeps
-// the precision of the code.
+// the precision of the code. The code may be in capitals or in lowercase.
 //
 // Neither needs a Date to do its work: the calendar is reckoned here, the
 // same as in Temporal, so the years 0000 to 9999 all work alike.
 //
 // timecode.SPEC_VERSION is the revision of the specification that this
-// port follows. It has no bicentennial codes, which came in 1.1.0.
+// port follows. It has no bicentennial codes, which came in 1.1.0, but it
+// reads codes in lowercase, as 1.2.0 allows.
 ;(function (root) {
     'use strict'
 
@@ -56,6 +57,15 @@
         }
 
         return s
+    }
+
+    // A code in capitals, as it is read, so that it may be given in
+    // lowercase. Only ASCII letters change, since toUpperCase would also
+    // turn ı into I and ſ into S.
+    function capitals(code) {
+        return code.replace(/[a-z]+/g, function (letters) {
+            return letters.toUpperCase()
+        })
     }
 
     function daysInMonth(year, month) {
@@ -186,7 +196,7 @@
     }
 
     function decode(code) {
-        var parts = String(code).split('.')
+        var parts = capitals(String(code)).split('.')
         var places = parts[0]
         var fraction = parts[1]
 

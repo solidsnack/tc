@@ -1,6 +1,6 @@
 // Package timecode encodes and parses TimeCodes, sortable, short
 // timestamps of digits and capital letters, and the bicentennial codes made
-// from them, as revision 1.1.0 of the TimeCode specification describes
+// from them, as revision 1.2.0 of the TimeCode specification describes
 // them.
 //
 // [Encode] gives the TimeCode of a time, with the number of characters
@@ -8,7 +8,8 @@
 // give the codes the specification names. [Parse] gives the time a
 // TimeCode of any length stands for. [BC], [BC4] and [ParseBC] do the same
 // for bicentennial codes, which write only the place of the year in a
-// cycle of 200 years, and so are read near a time.
+// cycle of 200 years, and so are read near a time. Codes are read in
+// capitals or in lowercase.
 //
 // A [time.Time] keeps nanoseconds, and the years 0000 to 9999, so every
 // TimeCode can be encoded and parsed. Like Temporal, it has no leap
@@ -26,7 +27,7 @@ import (
 
 // SpecVersion is the revision of the TimeCode specification that the
 // package follows.
-const SpecVersion = "1.1.0"
+const SpecVersion = "1.2.0"
 
 // The characters allowed in each place, which stand for the digits 0, 1, 2
 // and so on, in that order.
@@ -108,7 +109,7 @@ func TCX(t time.Time, precision int) (string, error) {
 // has from 4 to 10 places, and a TCX may be followed by a point and from 1
 // to 9 digits of the fraction of the second. A code past the end of its
 // half month, like that of a leap second, stands for the last second of the
-// half month.
+// half month. A code may be in capitals or in lowercase.
 func Parse(code string) (time.Time, error) {
 	d, nanoseconds, err := read(code, timeCodePlaces, "TimeCodes", "TCX")
 
@@ -270,15 +271,15 @@ var (
 // The digits that the places of a code stand for, with 0 for those that are
 // not present, and the nanoseconds of its fraction of the second. A code
 // has at least the places of its year, and a fraction of the second only
-// when it has every place. The codes, and the longest of them, are called
-// kind and longest in errors.
+// when it has every place, and it may be in capitals or in lowercase. The
+// codes, and the longest of them, are called kind and longest in errors.
 func read(
 	code string,
 	places []place,
 	kind string,
 	longest string,
 ) ([]int, int, error) {
-	text, fraction, hasFraction := strings.Cut(code, ".")
+	text, fraction, hasFraction := strings.Cut(capitals(code), ".")
 
 	// After the places of the year come six more, P5 to PX.
 	shortest := len(places) - 6
@@ -327,6 +328,19 @@ func read(
 	}
 
 	return digits, nanoseconds, nil
+}
+
+// A code in capitals, as it is read, so that it may be given in lowercase.
+// Only ASCII letters change, since strings.ToUpper would also turn ı into I
+// and ſ into S.
+func capitals(code string) string {
+	return strings.Map(func(r rune) rune {
+		if 'a' <= r && r <= 'z' {
+			return r - 'a' + 'A'
+		}
+
+		return r
+	}, code)
 }
 
 // The time that a year, and the digits of the places of a code from P5 to

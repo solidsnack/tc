@@ -26,7 +26,7 @@ use std::str::FromStr;
 use time::{Date, Duration, Month, OffsetDateTime, Time, UtcDateTime};
 
 /// The revision of `specification/index.md` that this crate follows.
-pub const SPEC_VERSION: &str = "1.1.0";
+pub const SPEC_VERSION: &str = "1.2.0";
 
 const P5: &[u8] = b"ABCDEFGHIJKLOPQRSTUVWXYZ";
 const P6: &[u8] = b"BDFGHJKLMPQRSTVWXYZ";
@@ -72,9 +72,10 @@ impl TimeCode {
 
     /// Read a TimeCode of any length, from TC4 to a TCX with a fraction of
     /// the second. It stands for the start of the time it covers, so places
-    /// that are not present count as 0.
+    /// that are not present count as 0. It may be in capitals or in
+    /// lowercase.
     pub fn parse(code: &str) -> Result<TimeCode, Error> {
-        TimeCode::try_from(read(code)?)
+        TimeCode::try_from(read(&code.to_ascii_uppercase())?)
     }
 
     /// Read a bicentennial code of any length, from BC2 to a BC8 with a
@@ -88,7 +89,8 @@ impl TimeCode {
     /// fraction of the second. Of the years with its place in the cycle of
     /// 200 years, it stands for the one nearest the year of `near`: no more
     /// than 100 years before it, and less than 100 after. As with a
-    /// TimeCode, it stands for the start of the time it covers.
+    /// TimeCode, it stands for the start of the time it covers, and it may
+    /// be in capitals or in lowercase.
     ///
     /// ```
     /// use timecode::{Error, TimeCode};
@@ -108,7 +110,10 @@ impl TimeCode {
         code: &str,
         near: TimeCode,
     ) -> Result<TimeCode, Error> {
-        TimeCode::try_from(read_bc(code, near.descriptor.year)?)
+        TimeCode::try_from(read_bc(
+            &code.to_ascii_uppercase(),
+            near.descriptor.year,
+        )?)
     }
 
     /// Display the TimeCode in TC5 format.

@@ -5,7 +5,7 @@ require 'date'
 require_relative 'timecode/version'
 
 # TimeCodes, sortable, short timestamps of digits and capital letters, and
-# the bicentennial codes made from them, as revision 1.1.0 of the TimeCode
+# the bicentennial codes made from them, as revision 1.2.0 of the TimeCode
 # specification describes them.
 #
 # TimeCode.encode gives the TimeCode of a time, with the number of
@@ -14,7 +14,8 @@ require_relative 'timecode/version'
 # TimeCode.parse gives the time a TimeCode of any length stands for.
 # TimeCode.bc, TimeCode.bc4 and TimeCode.parse_bc do the same for
 # bicentennial codes, which write only the place of the year in a cycle of
-# 200 years, and so are read near a time.
+# 200 years, and so are read near a time. Codes are read in capitals or in
+# lowercase.
 #
 # A Time keeps nanoseconds, and the years 0000 to 9999, so every TimeCode
 # can be encoded and parsed. It has no leap seconds, so a code past the end
@@ -22,7 +23,7 @@ require_relative 'timecode/version'
 # second of the half month.
 module TimeCode
     # The revision of the TimeCode specification that the module follows.
-    SPEC_VERSION = '1.1.0'
+    SPEC_VERSION = '1.2.0'
 
     # The characters allowed in each place, which stand for the digits 0, 1,
     # 2 and so on, in that order.
@@ -239,9 +240,10 @@ module TimeCode
 
         # The digits that the places of a code stand for, with 0 for those
         # that are not present, and the nanoseconds of its fraction of the
-        # second.
+        # second. The code may be in capitals or in lowercase: only ASCII
+        # letters change, since upcase would also turn ı into I and ſ into S.
         def read(code, kind)
-            text, point, fraction = code.partition('.')
+            text, point, fraction = code.upcase(:ascii).partition('.')
             check_form(text, point, fraction, kind)
 
             digits = kind.places.each_with_index.map do |(name, chars), i|

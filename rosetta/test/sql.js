@@ -40,12 +40,16 @@ function runSuite({ name, run, leapSeconds }) {
         const isLeap = group === 'leap-seconds'
 
         for (const { input, output } of suite[group].decode) {
-            const id = checks.length
             // A leap second code reads as the last second of its half month.
             const expected = microsecondsOf(output.replace(':60', ':59'))
 
-            decodes.push({ id, code: input })
-            checks.push({ group, name: `decode ${input}`, id, expected })
+            // A code may be in capitals or in lowercase.
+            for (const code of [input, input.toLowerCase()]) {
+                const id = checks.length
+
+                decodes.push({ id, code })
+                checks.push({ group, name: `decode ${code}`, id, expected })
+            }
         }
 
         for (const { input, output } of suite[group].encode) {

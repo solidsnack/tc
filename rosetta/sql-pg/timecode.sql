@@ -8,10 +8,11 @@
 -- second.
 --
 -- timecode_parse(code) gives the time a TimeCode of any length stands for.
+-- The code may be in capitals or in lowercase.
 --
 -- timecode_spec_version() gives the revision of the specification that
 -- these functions follow. They have no bicentennial codes, which came in
--- 1.1.0.
+-- 1.1.0, but they read codes in lowercase, as 1.2.0 allows.
 --
 -- A timestamptz holds microseconds, so a TimeCode made here has at most six
 -- digits of the fraction of the second that are not 0, and the fraction of
@@ -190,7 +191,13 @@ DECLARE
   -- The start of the second half month in seconds. 372 hours is 15.5 days.
   hm2_begin CONSTANT integer := 372 * 3600;
 
-  places text := split_part(code, '.', 1);
+  -- The places are read in capitals, so that a code may be given in
+  -- lowercase. Only ASCII letters change: upper() follows the locale, which
+  -- may turn ı into I and ſ into S.
+  lowercase CONSTANT text := 'abcdefghijklmnopqrstuvwxyz';
+  capitals CONSTANT text := 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+
+  places text := split_part(translate(code, lowercase, capitals), '.', 1);
   fraction text := CASE WHEN strpos(code, '.') > 0
                         THEN split_part(code, '.', 2)
                     END;

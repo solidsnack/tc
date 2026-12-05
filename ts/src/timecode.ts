@@ -1,7 +1,7 @@
 import { temporal } from './temporal.js'
 
 /** The revision of `specification/index.md` that this library follows. */
-export const SPEC_VERSION: string = '1.1.0'
+export const SPEC_VERSION: string = '1.2.0'
 
 const p5: string = 'ABCDEFGHIJKLOPQRSTUVWXYZ'
 const p6: string = 'BDFGHJKLMPQRSTVWXYZ'
@@ -13,6 +13,12 @@ const decimal: string = '0123456789'
 
 // The start of the second half month in seconds. 372 hours is 15.5 days.
 const hm2Begin = 372 * 3600
+
+// A code in capitals, as it is read, so that it may be given in lowercase.
+// Only ASCII letters change, since toUpperCase would also turn ı into I and
+// ſ into S.
+const capitals = (code: string): string =>
+    code.replace(/[a-z]+/g, (letters) => letters.toUpperCase())
 
 // The largest value of each component of a descriptor. All are at least 0.
 const limits = {
@@ -92,7 +98,9 @@ export class TimeCode {
     static parse(d: TimeCode.Descriptor): TimeCode
     static parse(s: string): TimeCode
     static parse(input: string | TimeCode.Descriptor): TimeCode {
-        const d = typeof input === 'string' ? TimeCode.#read(input) : input
+        const d = typeof input === 'string'
+            ? TimeCode.#read(capitals(input))
+            : input
 
         for (const [name, max] of Object.entries(limits)) {
             const value = d[name as keyof typeof limits]
@@ -124,10 +132,11 @@ export class TimeCode {
      * fraction of the second. Of the years with its place in the cycle of
      * 200 years, it stands for the one nearest the year of near, by default
      * now: no more than 100 years before it, and less than 100 after. As
-     * with a TimeCode, it stands for the start of the time it covers.
+     * with a TimeCode, it stands for the start of the time it covers, and
+     * it may be in capitals or in lowercase.
      */
     static parseBC(code: string, near: TimeCode = TimeCode.now()): TimeCode {
-        const [places, fraction] = code.split('.')
+        const [places, fraction] = capitals(code).split('.')
 
         if (places.length < 2 || places.length > 8) {
             throw new RangeError('Bicentennial codes have from 2 to 8 places.')

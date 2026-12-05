@@ -1,5 +1,5 @@
 """TimeCodes, sortable, short timestamps of digits and capital letters, and
-the bicentennial codes made from them, as revision 1.1.0 of the TimeCode
+the bicentennial codes made from them, as revision 1.2.0 of the TimeCode
 specification describes them.
 
 encode gives the TimeCode of a time, with the number of characters asked for
@@ -7,7 +7,7 @@ or with the precision of the time, and tc5, tc8 and tcx give the codes the
 specification names. parse gives the time a TimeCode of any length stands
 for. bc, bc4 and parse_bc do the same for bicentennial codes, which write
 only the place of the year in a cycle of 200 years, and so are read near a
-time.
+time. Codes are read in capitals or in lowercase.
 
 A datetime keeps microseconds, and the years 1 to 9999. So a code made here
 has at most six digits of the fraction of the second that are not 0, the
@@ -20,6 +20,7 @@ as the last second of the half month.
 import calendar
 import operator
 import re
+import string
 from dataclasses import dataclass
 from datetime import MAXYEAR, MINYEAR, UTC, datetime, timedelta
 
@@ -35,7 +36,7 @@ __all__ = [
     'tcx',
 ]
 
-SPEC_VERSION = '1.1.0'
+SPEC_VERSION = '1.2.0'
 """The revision of the TimeCode specification that the package follows."""
 
 # The characters allowed in each place, which stand for the digits 0, 1, 2
@@ -47,6 +48,11 @@ _P6 = 'BDFGHJKLMPQRSTVWXYZ'
 _P7 = 'BCDFGHJKLMNPQRVWXYZ'
 _P8 = 'BCDFGHJLMNPQRSVWXYZ'
 _P9 = 'BCDEFHIJLMNOPQUVWXYZ'
+
+# Codes are read in capitals, so that they may be given in lowercase. Only
+# ASCII letters change: str.upper would also turn the dotless i into I and
+# the long s into S.
+_CAPITALS = str.maketrans(string.ascii_lowercase, string.ascii_uppercase)
 
 # The start of the second half month in seconds. 372 hours is 15.5 days.
 _HM2_BEGIN = 372 * 3600
@@ -279,9 +285,10 @@ def _clip(code: str, length: int | None) -> str:
 
 def _read(code: str, kind: _Kind) -> tuple[list[int], int]:
     """The digits that the places of a code stand for, with 0 for those that
-    are not present, and the nanoseconds of its fraction of the second.
+    are not present, and the nanoseconds of its fraction of the second. The
+    code may be in capitals or in lowercase.
     """
-    text, point, fraction = code.partition('.')
+    text, point, fraction = code.translate(_CAPITALS).partition('.')
     _check_form(text, point, fraction, kind)
 
     digits: list[int] = []

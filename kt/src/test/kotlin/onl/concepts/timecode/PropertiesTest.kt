@@ -7,6 +7,7 @@ import java.time.ZoneOffset
 import net.jqwik.api.Arbitraries
 import net.jqwik.api.Arbitrary
 import net.jqwik.api.Combinators
+import net.jqwik.api.Example
 import net.jqwik.api.ForAll
 import net.jqwik.api.Property
 import net.jqwik.api.Provide
@@ -14,6 +15,7 @@ import net.jqwik.kotlin.api.combine
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotEquals
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.assertThrows
 
 private const val p5 = "ABCDEFGHIJKLOPQRSTUVWXYZ"
 private const val p6 = "BDFGHJKLMPQRSTVWXYZ"
@@ -179,6 +181,42 @@ class PropertiesTest {
 
         assertEquals(t, TimeCode.parse(code.toString()).toInstant())
         assertEquals(t, TimeCode.of(code.descriptor).toInstant())
+    }
+
+    @Property(tries = 2000)
+    fun `a code in lowercase reads as it does in capitals`(
+        @ForAll("instants") t: Instant,
+        @ForAll("bcDigits") n: Int,
+    ) {
+        val code = TimeCode.of(t)
+        val tc = code.display(n + 2)
+        val bc = code.bc(n)
+
+        assertEquals(TimeCode.parse(tc), TimeCode.parse(tc.lowercase()))
+        assertEquals(
+            TimeCode.parseBC(bc, code),
+            TimeCode.parseBC(bc.lowercase(), code),
+        )
+    }
+
+    // Only ASCII letters are read in lowercase, though others have capitals
+    // that are allowed in a place: ı is not I, and ſ is not S.
+    @Example
+    fun `a letter that is not ASCII is rejected`() {
+        val near = startOf(2026)
+        val parse = { code: String -> TimeCode.parse(code) }
+        val parseBC = { code: String -> TimeCode.parseBC(code, near) }
+        val errors = listOf(
+            Triple(parse, "2026VDJBı5", "ı is not allowed in P9."),
+            Triple(parse, "2026VDJſ", "ſ is not allowed in P8."),
+            Triple(parseBC, "ı6VD", "ı is not allowed in B1."),
+            Triple(parseBC, "C6VDJſ", "ſ is not allowed in P8."),
+        )
+
+        for ((read, code, reason) in errors) {
+            val e = assertThrows<IllegalArgumentException> { read(code) }
+            assertEquals(reason, e.message)
+        }
     }
 
     @Property(tries = 2000)

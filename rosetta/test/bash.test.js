@@ -175,7 +175,7 @@ describe('tests.yaml: bc', () => {
 const t = fieldsOf('2026-10-17T14:23:45.25Z')
 
 // The codes of the time t, with and without a timestamp, which has whole
-// seconds.
+// seconds, in capitals and in lowercase.
 const codes = [
     ['tc5', '2026V'],
     ['tc8', '2026VDJB'],
@@ -185,6 +185,20 @@ const codes = [
     ['bc4', 'C6VD'],
     ['bc5', 'C6VDJ'],
     ['bc8', 'C6VDJBD5'],
+    ['tc5 -l', '2026v'],
+    ['tc8 --lowercase', '2026vdjb'],
+    ['tcx -l', '2026vdjbd5'],
+    ['tcx -l --extend', '2026vdjbd5.250'],
+    ['tcx --extend --lowercase', '2026vdjbd5.250'],
+    ['tcx --lowercase --extend 2026-10-17T14:23:45Z', '2026vdjbd5.000'],
+    ['bc4 --lowercase', 'c6vd'],
+    ['bc5 -l', 'c6vdj'],
+    ['bc8 -l', 'c6vdjbd5'],
+    ['tc5 -u', '2026V'],
+    ['tc8 --uppercase', '2026VDJB'],
+    ['tcx -u --extend', '2026VDJBD5.250'],
+    ['tcx --extend --uppercase', '2026VDJBD5.250'],
+    ['bc4 -u', 'C6VD'],
 ]
 
 test('each command prints the current time, or the time it is given', () => {
@@ -193,7 +207,7 @@ test('each command prints the current time, or the time it is given', () => {
 
         assert.equal(print(t, ...args), code, call)
 
-        if (args.length === 1) {
+        if (!args.includes('--extend')) {
             const given = print('', ...args, '2026-10-17T14:23:45Z')
 
             assert.equal(given, code.slice(0, 10), call)
@@ -203,18 +217,22 @@ test('each command prints the current time, or the time it is given', () => {
 
 test('without a command, the script prints a TC8', () => {
     assert.equal(print(t), '2026VDJB')
+    assert.equal(print(t, '-l'), '2026vdjb')
+    assert.equal(print(t, '-u'), '2026VDJB')
     assert.equal(print('', '1969-07-20T20:17:40Z'), '1969PJFW')
+    assert.equal(print('', '--lowercase', '1969-07-20T20:17:40Z'), '1969pjfw')
 })
 
 // What each command prints when it is given the wrong arguments.
 function usageOf(command) {
-    const flag = command === 'tcx' ? ' [--extend]' : ''
+    const letters = '[-l | --lowercase | -u | --uppercase]'
+    const flags = command === 'tcx' ? `[--extend] ${letters}` : letters
     const time = '[yyyy-mm-ddTHH:MM:SSZ | --git [commit]]'
 
-    return `Usage: ${command}${flag} ${time}\n`
+    return `Usage: ${command} ${flags} ${time}\n`
 }
 
-test('the commands take one timestamp, and tcx --extend before it', () => {
+test('the commands take one timestamp, and their flags before it', () => {
     const given = '2026-10-17T14:23:45Z'
     const timestamps = [
         '2026-13-17T14:23:45Z',
@@ -241,9 +259,15 @@ test('the commands take one timestamp, and tcx --extend before it', () => {
         ['tcx', given, '--extend'],
         ['tc8', given, given],
         ['tcx', '--git', 'HEAD', '--extend'],
+        ['tcx', '-l', '--extend', '-l'],
+        ['tcx', '--extend', '-l', '--extend'],
+        ['tcx', '-u', '--extend', '-l'],
+        ['tcx', 'x:--extend'],
+        ['tcx', '--extend', 'x:-l'],
     ]
 
-    // Each function has its own pattern for a timestamp, and its own --git.
+    // Each function has its own pattern for a timestamp, its own --git and
+    // its own --lowercase and --uppercase, of which it takes one.
     for (const command of commands) {
         for (const timestamp of timestamps) {
             refusals.push([command, timestamp])
@@ -252,6 +276,16 @@ test('the commands take one timestamp, and tcx --extend before it', () => {
         refusals.push(
             [command, '--git', 'HEAD', 'HEAD'],
             [command, given, '--git'],
+            [command, '-l', '-l'],
+            [command, '-l', '--lowercase'],
+            [command, given, '-l'],
+            [command, '--git', 'HEAD', '-l'],
+            [command, '-L'],
+            [command, '--lower'],
+            [command, '-l', '-u'],
+            [command, '-u', '--lowercase'],
+            [command, '-u', '-u'],
+            [command, given, '-u'],
         )
     }
 
@@ -371,9 +405,19 @@ test('--git prints the author date of a commit, HEAD by default', () => {
         [[hash], first],
     ]
 
-    // The code of a commit is the code of its timestamp, with each command.
+    // The code of a commit is the code of its timestamp, with each command,
+    // in capitals and in lowercase.
+    const calls = [
+        ...commands,
+        'tcx --extend',
+        ...commands.map((command) => `${command} -l`),
+        'tcx --lowercase --extend',
+        'tc8 -u',
+        'tcx --extend --uppercase',
+    ]
+
     for (const [revision, { timestamp }] of revisions) {
-        for (const call of [...commands, 'tcx --extend']) {
+        for (const call of calls) {
             const args = [...call.split(' '), '--git', ...revision]
             const code = print('', ...call.split(' '), timestamp)
             const result = runIn(repository, script, ...args)

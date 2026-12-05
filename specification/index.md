@@ -2,8 +2,8 @@
 
 - Specification: TimeCode
 - Summary: Sortable, short, purely alphanumeric timestamps.
-- Revision: 1.1.0
-- As Of: 2026-10-24
+- Revision: 1.2.0
+- As Of: 2026-12-05
 
 TimeCodes are short strings of digits and capital letters that identify a time
 in UTC. They are meant for release tags, lot numbers, purchase orders and other
@@ -53,6 +53,19 @@ vowels or consonants dropped.
 
 The characters allowed in each place are listed in ASCII order, and they
 stand for the digits 0, 1, 2 and so on, in that order.
+
+### Capitals and Lowercase
+
+TimeCodes are written in capitals, their canonical form. A code that is read
+may also have its letters in lowercase, and they are read as capitals:
+`2026vdjb` and `2026VdJb` are read as `2026VDJB`. So a code can be used where
+letters must be in lowercase, as in the names of container images. Codes in
+lowercase sort in time order among themselves, but not among codes in
+capitals, since every lowercase letter comes after every capital in ASCII.
+
+Only the ASCII letters `a` to `z` are read as capitals. No other character
+is allowed in any place, even if its capital is: some programming languages
+give `I` as the capital of the dotless `ı`, and `S` as that of the long `ſ`.
 
 ### Components of the Time Code
 
@@ -262,7 +275,9 @@ informally, codes ranging from TC4 (just the year) to TC20 (nanoseconds):
 A TimeCode of any length, from TC4 to a TCX with a fraction of the second,
 stands for the start of the time it covers, so places that are not present
 count as 0. For example, `2026V` stands for `2026-10-16T12:00:00Z`, and
-`2026VDJBD` for `2026-10-17T14:23:40Z`.
+`2026VDJBD` for `2026-10-17T14:23:40Z`. The letters of a code may be in
+lowercase (see "Capitals and Lowercase", above), so `2026vdjbd` stands for
+the same time as `2026VDJBD`.
 
 A `Temporal.Instant` has no leap seconds, so the program below reads a leap
 second, like any code past the end of its half month, as the last second of
@@ -278,7 +293,10 @@ function parseTimecode(code: string): Temporal.Instant {
     const p8: string = 'BCDFGHJLMNPQRSVWXYZ'
     const p9: string = 'BCDEFHIJLMNOPQUVWXYZ'
 
-    const [places, fraction, ...extra] = code.split('.')
+    // Letters are read as capitals. Only a to z change: toUpperCase alone
+    // would also turn the dotless ı into I, and the long ſ into S.
+    const capitals = code.replace(/[a-z]+/g, (s) => s.toUpperCase())
+    const [places, fraction, ...extra] = capitals.split('.')
 
     if (places.length < 4 || places.length > 10) {
         throw new RangeError('TimeCodes have from 4 to 10 places.')
@@ -425,7 +443,8 @@ As with a TimeCode, a bicentennial code stands for the start of the time it
 covers, in the calendar of its year, and a code past the end of its half
 month is read as the last second of the half month. So `A0DZ` stands for
 `2000-02-29T23:59:59Z` when read near 2026, and `2200-02-28T23:59:59Z` when
-read near 2200, which is not a leap year.
+read near 2200, which is not a leap year. As in a TimeCode, the letters may
+be in lowercase, so `a0dz` stands for the same times as `A0DZ`.
 
 ### Calculating and Parsing a BC4
 
@@ -476,13 +495,16 @@ function parseBC4(
         throw new RangeError('A BC4 has 4 places.')
     }
 
+    // Letters are read as capitals, as in a TimeCode.
+    const places = code.replace(/[a-z]+/g, (s) => s.toUpperCase())
+
     // The digit a place stands for.
     const digit = (chars: string, i: number): number => {
-        const n = chars.indexOf(code[i])
+        const n = chars.indexOf(places[i])
 
         if (n < 0) {
             const place = ['B1', 'B2', 'P5', 'P6'][i]
-            throw new RangeError(`${code[i]} is not allowed in ${place}.`)
+            throw new RangeError(`${places[i]} is not allowed in ${place}.`)
         }
 
         return n

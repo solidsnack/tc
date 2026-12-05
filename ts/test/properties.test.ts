@@ -177,6 +177,46 @@ describe('reading and writing', () => {
         )
     })
 
+    test('a code in lowercase reads as it does in capitals', () => {
+        fc.assert(
+            fc.property(instant, bcDigits, (t, n) => {
+                const code = TimeCode.of(t)
+                const [tc, bc] = [code.display(n + 2), code.bc(n)]
+
+                assert.equal(
+                    TimeCode.parse(tc.toLowerCase()).toString(),
+                    TimeCode.parse(tc).toString(),
+                )
+                assert.equal(
+                    TimeCode.parseBC(bc.toLowerCase(), code).toString(),
+                    TimeCode.parseBC(bc, code).toString(),
+                )
+            }),
+            runs,
+        )
+    })
+
+    // Only ASCII letters are read in lowercase, though others have capitals
+    // that are allowed in a place: ı is not I, and ſ is not S.
+    test('a letter that is not ASCII is rejected', () => {
+        const near = TimeCode.parse('2026')
+        const parse = (code: string) => TimeCode.parse(code)
+        const parseBC = (code: string) => TimeCode.parseBC(code, near)
+        const errors = [
+            [parse, '2026VDJBı5', 'ı is not allowed in P9.'],
+            [parse, '2026VDJſ', 'ſ is not allowed in P8.'],
+            [parseBC, 'ı6VD', 'ı is not allowed in B1.'],
+            [parseBC, 'C6VDJſ', 'ſ is not allowed in P8.'],
+        ] as const
+
+        for (const [read, code, reason] of errors) {
+            assert.throws(() => read(code), {
+                name: 'RangeError',
+                message: reason,
+            })
+        }
+    })
+
     test('a shorter code reads as the start of its window', () => {
         fc.assert(
             fc.property(instant, digits, (t, n) => {

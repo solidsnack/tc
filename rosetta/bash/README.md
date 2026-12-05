@@ -18,4 +18,8 @@ The Bash port's interface differs from the others in the following ways:
     in the Bash port are no more than 64 columns long.
 - `tcx` may be passed the `--extend` flag, before any timestamp, in which case
   it prints its timecode extended to milliseconds precision.
+- Each function may be passed `-l` or `--lowercase`, before any timestamp or
+  `--git`, in which case it prints its code in lowercase, with a call to `tr`,
+  or `-u` or `--uppercase`, in which case it prints it in capitals, as it does
+  by default. For `tcx`, either may come before or after `--extend`.
 - There are no parsing functions.

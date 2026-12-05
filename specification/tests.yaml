@@ -4,7 +4,9 @@
 # lengths, including those with fractions of the second. In each group:
 #
 # - decode tests parse the TimeCode in `input` and expect the timestamp in
-#   `output`, which is the start of the time the code stands for.
+#   `output`, which is the start of the time the code stands for. The last
+#   of them, in every group but leap-seconds, have letters in lowercase,
+#   which are read as capitals.
 # - encode tests print the timestamp in `input` and expect the TimeCode in
 #   `output`, which has as many characters as asked for: in the terms of the
 #   spec, `timecode(input, output.length)`. There are no tests for TC11.
@@ -94,6 +96,9 @@ tc5:
           output: '0042-06-01T00:00:00Z'
         - input: '9999Z'
           output: '9999-12-16T12:00:00Z'
+        # Letters in lowercase are read as capitals.
+        - input: '2026v'
+          output: '2026-10-16T12:00:00Z'
     encode:
         # Spec examples.
         - input: '1969-07-20T20:17:40Z'
@@ -187,6 +192,12 @@ tc8:
           output: '0000-01-01T00:00:00Z'
         - input: '9999ZZNL'
           output: '9999-12-31T23:56:40Z'
+        # Letters in lowercase are read as capitals, even in a code that has
+        # both.
+        - input: '2026vdjb'
+          output: '2026-10-17T14:23:20Z'
+        - input: '2026VdJb'
+          output: '2026-10-17T14:23:20Z'
     encode:
         # Spec examples.
         - input: '1969-07-20T20:17:40Z'
@@ -288,6 +299,9 @@ tcx:
           output: '0000-01-01T00:00:00Z'
         - input: '9999ZZNLZ9'
           output: '9999-12-31T23:59:59Z'
+        # Letters in lowercase are read as capitals.
+        - input: '2026vdjbd5'
+          output: '2026-10-17T14:23:45Z'
     encode:
         # Spec examples.
         - input: '1969-07-20T20:17:40Z'
@@ -387,6 +401,11 @@ tcn:
           output: '2024-02-29T23:59:59.999999999Z'
         - input: '1969ZZNLZ9.999999999'
           output: '1969-12-31T23:59:59.999999999Z'
+        # Letters in lowercase are read as capitals.
+        - input: '2019vg'
+          output: '2019-10-19T00:10:00Z'
+        - input: '2026vdjbd5.25'
+          output: '2026-10-17T14:23:45.25Z'
     encode:
         # The variations in the spec: every length but 5, 8, 10 and 11.
         - input: '2019-10-19T05:20:50.992615967Z'
@@ -519,6 +538,13 @@ bc:
         - input: 'T9ZZNLZ9.999999999'
           near: '2026-10-24T00:00:00Z'
           output: '1999-12-31T23:59:59.999999999Z'
+        # Letters in lowercase are read as capitals.
+        - input: 'c6vd'
+          near: '2026-10-24T00:00:00Z'
+          output: '2026-10-17T08:03:20Z'
+        - input: 'c6vdjbd5.25'
+          near: '2026-10-24T00:00:00Z'
+          output: '2026-10-17T14:23:45.25Z'
     encode:
         # Spec examples.
         - input: '1969-07-20T20:17:40Z'

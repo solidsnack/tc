@@ -1,7 +1,7 @@
 # TimeCodes in Go
 
 A Go module, `github.com/solidsnack/tc/rosetta/go`, with one package,
-`timecode`, that follows revision 1.1.0 of the specification,
+`timecode`, that follows revision 1.2.0 of the specification,
 `../../specification/index.md`. It has no dependencies but the standard
 library.
 
@@ -18,7 +18,7 @@ timecode.Parse("2026VDJB")            // 2026-10-17T14:23:20Z
 timecode.BC(t, 5)                     // "C6VDJ"
 timecode.BC4(t)                       // "C6VD"
 timecode.ParseBC("C6VDJ", time.Now()) // 2026-10-17T14:23:20Z
-timecode.SpecVersion                  // "1.1.0"
+timecode.SpecVersion                  // "1.2.0"
 ```
 
 Apart from `BC`, `BC4` and `SpecVersion`, each gives an error as well, which
@@ -33,13 +33,13 @@ TimeCodes have four digit years, so `Encode`, `TC5`, `TC8` and `TCX` give
 an error for a year outside 0000 to 9999; every year has a bicentennial
 code.
 
-`Parse` and `ParseBC` give a `time.Time` in UTC, or an error for a code that
-is not well formed. `ParseBC` reads a code near a time: of the years with
-its place in the cycle of 200 years, the one no more than 100 years before
-the year of that time, and less than 100 years after. A `time.Time` has no
-leap seconds, so a code past the end of its half month, like that of a leap
-second, is parsed as the last second of the half month, and a leap second
-cannot be encoded.
+`Parse` and `ParseBC` read a code in capitals or in lowercase, and give a
+`time.Time` in UTC, or an error for a code that is not well formed.
+`ParseBC` reads a code near a time: of the years with its place in the cycle
+of 200 years, the one no more than 100 years before the year of that time,
+and less than 100 years after. A `time.Time` has no leap seconds, so a code
+past the end of its half month, like that of a leap second, is parsed as the
+last second of the half month, and a leap second cannot be encoded.
 
 ## Testing
 

@@ -7,7 +7,7 @@ as easy to use from Java as from Kotlin.
 
 The library is versioned apart from the specification.
 `TimeCode.SPEC_VERSION` is the revision of the specification it follows:
-`"1.1.0"`.
+`"1.2.0"`.
 
 ## Kotlin
 
@@ -47,6 +47,9 @@ reach through, and optional arguments are overloads. The
 `TimeCode.Descriptor` is a record. TimeCodes are equal when they stand for
 the same time, and they are `Comparable`, in time order. An invalid code,
 descriptor, precision or length throws `IllegalArgumentException`.
+
+`TimeCode.parse` and `TimeCode.parseBC` read a code in capitals or in
+lowercase.
 
 A bicentennial code writes the year as its place in a cycle of 200 years, so
 `C6` is 2026, and also 1826 and 2226. `TimeCode.parseBC` reads it in the year
