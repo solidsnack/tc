@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { object, or } from '@optique/core/constructs'
 import { message, text } from '@optique/core/message'
-import { optional, withDefault } from '@optique/core/modifiers'
+import { map, optional, withDefault } from '@optique/core/modifiers'
 import {
     argument,
     command,
@@ -102,15 +102,45 @@ const now = () =>
         () => TimeCode.now(),
     )
 
+// Whether to print a code in lowercase. Every command but parse prints a
+// code, in capitals unless asked for lowercase, and -l and -u may not be
+// used together.
+const letters = () =>
+    or(
+        map(
+            flag('-l', '--lowercase', {
+                description: message`Print the code in lowercase.`,
+            }),
+            () => true,
+        ),
+        map(
+            flag('-u', '--uppercase', {
+                description:
+                    message`Print the code in capitals, as by default.`,
+            }),
+            () => false,
+        ),
+    )
+
+const lowercase = () => withDefault(letters(), false)
+
 const parser = or(
     command(
         'tc5',
-        object({ command: constant('tc5'), time: now() }),
+        object({
+            command: constant('tc5'),
+            lowercase: lowercase(),
+            time: now(),
+        }),
         { brief: message`Print a time as a TC5 code: the half month.` },
     ),
     command(
         'tc8',
-        object({ command: constant('tc8'), time: now() }),
+        object({
+            command: constant('tc8'),
+            lowercase: lowercase(),
+            time: now(),
+        }),
         {
             brief:
                 message`Print a time as a TC8 code: the block of 200 seconds.`,
@@ -132,6 +162,7 @@ const parser = or(
                 ),
                 0,
             ),
+            lowercase: lowercase(),
             time: now(),
         }),
         { brief: message`Print a time as a TCX code: the second.` },
@@ -150,13 +181,18 @@ const parser = or(
                     },
                 ),
             ),
+            lowercase: lowercase(),
             time: now(),
         }),
         { brief: message`Print a time as a TimeCode of any length.` },
     ),
     command(
         'bc4',
-        object({ command: constant('bc4'), time: now() }),
+        object({
+            command: constant('bc4'),
+            lowercase: lowercase(),
+            time: now(),
+        }),
         {
             brief: message`Print a time as a BC4 code: about 20 hours, in a ${
                 text('cycle of 200 years.')
@@ -165,7 +201,11 @@ const parser = or(
     ),
     command(
         'bc5',
-        object({ command: constant('bc5'), time: now() }),
+        object({
+            command: constant('bc5'),
+            lowercase: lowercase(),
+            time: now(),
+        }),
         {
             brief: message`Print a time as a BC5 code: about an hour, in a ${
                 text('cycle of 200 years.')
@@ -174,7 +214,11 @@ const parser = or(
     ),
     command(
         'bc8',
-        object({ command: constant('bc8'), time: now() }),
+        object({
+            command: constant('bc8'),
+            lowercase: lowercase(),
+            time: now(),
+        }),
         {
             brief: message`Print a time as a BC8 code: the second, in a ${
                 text('cycle of 200 years.')
@@ -195,6 +239,7 @@ const parser = or(
                     },
                 ),
             ),
+            lowercase: lowercase(),
             time: now(),
         }),
         { brief: message`Print a time as a bicentennial code of any length.` },
@@ -211,13 +256,25 @@ const parser = or(
                 false,
             ),
             code: argument(code(), {
-                description: message`The TimeCode to decode.`,
+                description:
+                    message`The TimeCode to decode, in capitals or lowercase.`,
             }),
         }),
         { brief: message`Print the time a TimeCode stands for, in UTC.` },
     ),
-    // Without a command, timecode is the same as timecode tc8.
-    object({ command: constant('tc8'), time: constant(undefined) }),
+    // Without a command, timecode is the same as timecode tc8. Optique
+    // matches no arguments to an object of constants, but not to one with
+    // an optional flag, so timecode -l and -u have an object of their own.
+    object({
+        command: constant('tc8'),
+        lowercase: constant(false),
+        time: constant(undefined),
+    }),
+    object({
+        command: constant('tc8'),
+        lowercase: letters(),
+        time: constant(undefined),
+    }),
 )
 
 const config = run(parser, {
@@ -226,13 +283,13 @@ const config = run(parser, {
     description: message`Without a command, print the current time as a TC8.`,
     footer: message`${
         text(
-            'A TIME is a TimeCode or a timestamp in UTC: ' +
-                'yyyy-mm-ddTHH:MM:SS.nnnnnnnnnZ, where the fraction may ' +
-                'have from 1 to 9 digits, and the time may stop after the ' +
-                'hours, the minutes or the seconds, or be left out, as in ' +
-                '2026-10-17Z. Second 60, for a leap second, is read as ' +
-                'second 59. Without --digits, tc and bc show the full ' +
-                'precision of the time.',
+            'A TIME is a TimeCode, in capitals or lowercase, or a ' +
+                'timestamp in UTC: yyyy-mm-ddTHH:MM:SS.nnnnnnnnnZ, where ' +
+                'the fraction may have from 1 to 9 digits, and the time ' +
+                'may stop after the hours, the minutes or the seconds, or ' +
+                'be left out, as in 2026-10-17Z. Second 60, for a leap ' +
+                'second, is read as second 59. Without --digits, tc and bc ' +
+                'show the full precision of the time.',
         )
     }`,
     help: 'both',
@@ -273,4 +330,9 @@ const line = (() => {
     }
 })()
 
-console.log(line)
+// Every command but parse prints a code, which may be in lowercase.
+if (config.command !== 'parse' && config.lowercase) {
+    console.log(line.toLowerCase())
+} else {
+    console.log(line)
+}

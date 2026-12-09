@@ -98,6 +98,11 @@ func checkCode(t *testing.T, call, code string, err error, want string) {
 	}
 }
 
+// A code in capitals, as the specification writes it, and in lowercase.
+func lettercases(code string) []string {
+	return []string{code, strings.ToLower(code)}
+}
+
 // Checks that a function panics.
 func checkPanics(t *testing.T, call string, f func()) {
 	t.Helper()
@@ -118,10 +123,15 @@ func TestParse(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			for _, c := range suite[name].Decode {
 				t.Run(c.Input, func(t *testing.T) {
-					u, err := timecode.Parse(c.Input)
-					call := fmt.Sprintf("Parse(%q)", c.Input)
+					want := timestamp(t, c.Output)
 
-					checkTime(t, call, u, err, timestamp(t, c.Output))
+					// A code may be in capitals or in lowercase.
+					for _, code := range lettercases(c.Input) {
+						u, err := timecode.Parse(code)
+						call := fmt.Sprintf("Parse(%q)", code)
+
+						checkTime(t, call, u, err, want)
+					}
 				})
 			}
 		})
@@ -168,10 +178,16 @@ func TestEncode(t *testing.T) {
 func TestParseBC(t *testing.T) {
 	for _, c := range cases(t)["bc"].Decode {
 		t.Run(c.Input+"~"+c.Near, func(t *testing.T) {
-			u, err := timecode.ParseBC(c.Input, timestamp(t, c.Near))
-			call := fmt.Sprintf("ParseBC(%q, %s)", c.Input, c.Near)
+			near := timestamp(t, c.Near)
+			want := timestamp(t, c.Output)
 
-			checkTime(t, call, u, err, timestamp(t, c.Output))
+			// A code may be in capitals or in lowercase.
+			for _, code := range lettercases(c.Input) {
+				u, err := timecode.ParseBC(code, near)
+				call := fmt.Sprintf("ParseBC(%q, %s)", code, c.Near)
+
+				checkTime(t, call, u, err, want)
+			}
 		})
 	}
 }
@@ -285,8 +301,11 @@ func TestParseErrors(t *testing.T) {
 		"2026VDJBD50",
 		"2026VDJBD5 ",
 		"2026M",
-		"2026vdjb",
 		"C6VD",
+		// Only ASCII letters are read in lowercase, though others have
+		// capitals that are allowed in a place: ı is not I, and ſ is not S.
+		"2026VDJBı5",
+		"2026VDJſ",
 		"2026V.5",
 		"2026VDJBD.5",
 		"2026VDJBD5.",
@@ -309,7 +328,8 @@ func TestParseErrors(t *testing.T) {
 		"U6",
 		"26VD",
 		"C6M",
-		"c6",
+		"ı6VD",
+		"C6VDJſ",
 		"C6VDJB.5",
 		"C6VDJBD5.",
 		"C6VDJBD5.1234567890",

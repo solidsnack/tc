@@ -162,6 +162,13 @@ nix-build:
             printf '%s\n' "$package printed $code, not C6VDJ." >&2
             exit 1
         fi
+        # In lowercase, from a TimeCode in lowercase.
+        code="$("$out/bin/timecode" bc5 -l 2026vdjbd5)"
+        if [[ "$code" != c6vdj ]]
+        then
+            printf '%s\n' "$package printed $code, not c6vdj." >&2
+            exit 1
+        fi
     done
     nix run . -- tc8
 

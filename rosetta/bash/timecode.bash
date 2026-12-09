@@ -4,7 +4,7 @@ set -o errexit -o nounset -o pipefail
 # TimeCodes in Bash, as described in specification/index.md.
 
 # The revision of specification/index.md that this port follows.
-SPEC_VERSION='1.1.0'
+SPEC_VERSION='1.2.0'
 
 function main {
     # Without a command, print a TC8, as the other command line
@@ -17,9 +17,12 @@ function main {
 # current time, which it reads with one call to date. Second 60
 # is for a leap second. With --git, each prints instead the
 # author date of a commit, HEAD by default, which it reads with
-# one call to git. Each stands alone, using nothing but its own
-# definitions, so that it can be copied into another script or
-# program as it is; for that, no line is longer than 64 columns.
+# one call to git. With -l or --lowercase, before the timestamp
+# or --git, each prints its code in lowercase, with one call to
+# tr, and with -u or --uppercase, in capitals, as by default.
+# Each stands alone, using nothing but its own definitions,
+# so that it can be copied into another script or program as it
+# is; for that, no line is longer than 64 columns.
 
 # A time as a TC5, such as 2026V.
 function tc5 {
@@ -30,7 +33,19 @@ function tc5 {
     timestamp+='-(0[1-9]|[12][0-9]|3[01])'
     timestamp+='T([01][0-9]|2[0-3]):([0-5][0-9])'
     timestamp+=':([0-5][0-9]|60)Z$'
+    local letters=''
     local now='' year month day hour minute second
+
+    case "${1:-}" in
+        -l | --lowercase)
+            letters=lowercase
+            shift
+            ;;
+        -u | --uppercase)
+            letters=uppercase
+            shift
+            ;;
+    esac
 
     case "$#:${1:-}" in
         0:)
@@ -51,7 +66,8 @@ function tc5 {
     # Any other arguments leave now empty, and are refused.
     if [[ ! "$now" =~ $timestamp ]]
     then
-        printf '%s %s\n' >&2 'Usage: tc5' \
+        printf '%s %s %s\n' >&2 'Usage: tc5' \
+            '[-l | --lowercase | -u | --uppercase]' \
             '[yyyy-mm-ddTHH:MM:SSZ | --git [commit]]'
         return 2
     fi
@@ -69,7 +85,14 @@ function tc5 {
         half_month=$(( half_month + 1 ))
     fi
 
-    printf '%s\n' "$year${p5:half_month:1}"
+    local code="$year${p5:half_month:1}"
+
+    if [[ "$letters" == lowercase ]]
+    then
+        printf '%s\n' "$code" | tr '[:upper:]' '[:lower:]'
+    else
+        printf '%s\n' "$code"
+    fi
 }
 
 # A time as a TC8, such as 2026VDJB.
@@ -84,7 +107,19 @@ function tc8 {
     timestamp+='-(0[1-9]|[12][0-9]|3[01])'
     timestamp+='T([01][0-9]|2[0-3]):([0-5][0-9])'
     timestamp+=':([0-5][0-9]|60)Z$'
+    local letters=''
     local now='' year month day hour minute second
+
+    case "${1:-}" in
+        -l | --lowercase)
+            letters=lowercase
+            shift
+            ;;
+        -u | --uppercase)
+            letters=uppercase
+            shift
+            ;;
+    esac
 
     case "$#:${1:-}" in
         0:)
@@ -105,7 +140,8 @@ function tc8 {
     # Any other arguments leave now empty, and are refused.
     if [[ ! "$now" =~ $timestamp ]]
     then
-        printf '%s %s\n' >&2 'Usage: tc8' \
+        printf '%s %s %s\n' >&2 'Usage: tc8' \
+            '[-l | --lowercase | -u | --uppercase]' \
             '[yyyy-mm-ddTHH:MM:SSZ | --git [commit]]'
         return 2
     fi
@@ -129,7 +165,12 @@ function tc8 {
     local code="$year${p5:half_month:1}${p6:block / 361:1}"
     code+="${p7:block / 19 % 19:1}${p8:block % 19:1}"
 
-    printf '%s\n' "$code"
+    if [[ "$letters" == lowercase ]]
+    then
+        printf '%s\n' "$code" | tr '[:upper:]' '[:lower:]'
+    else
+        printf '%s\n' "$code"
+    fi
 }
 
 # A time as a TCX, such as 2026VDJBD5, or with --extend, as a
@@ -150,14 +191,33 @@ function tcx {
     timestamp+='T([01][0-9]|2[0-3]):([0-5][0-9])'
     timestamp+=':([0-5][0-9]|60)Z$'
     local extend=false
+    local letters=''
     local nanoseconds='000000000'
     local now='' year month day hour minute second
 
-    if [[ "${1:-}" == --extend ]]
-    then
-        extend=true
+    # The flags, in either order: --extend, and -l or -u. A flag
+    # given again ends them, as any other argument does.
+    while [[ "$#" -gt 0 ]]
+    do
+        case "$1" in
+            --extend)
+                [[ "$extend" == false ]] || break
+                extend=true
+                ;;
+            -l | --lowercase)
+                [[ -z "$letters" ]] || break
+                letters=lowercase
+                ;;
+            -u | --uppercase)
+                [[ -z "$letters" ]] || break
+                letters=uppercase
+                ;;
+            *)
+                break
+                ;;
+        esac
         shift
-    fi
+    done
 
     case "$#:${1:-}" in
         0:)
@@ -180,7 +240,8 @@ function tcx {
     # Any other arguments leave now empty, and are refused.
     if [[ ! "$now" =~ $timestamp ]]
     then
-        printf '%s %s\n' >&2 'Usage: tcx [--extend]' \
+        printf '%s %s %s\n' >&2 'Usage: tcx [--extend]' \
+            '[-l | --lowercase | -u | --uppercase]' \
             '[yyyy-mm-ddTHH:MM:SSZ | --git [commit]]'
         return 2
     fi
@@ -216,7 +277,12 @@ function tcx {
 
     if [[ "$extend" == true ]]
     then
-        printf '%s.%s\n' "$code" "${nanoseconds:0:3}"
+        code+=".${nanoseconds:0:3}"
+    fi
+
+    if [[ "$letters" == lowercase ]]
+    then
+        printf '%s\n' "$code" | tr '[:upper:]' '[:lower:]'
     else
         printf '%s\n' "$code"
     fi
@@ -233,7 +299,19 @@ function bc4 {
     timestamp+='-(0[1-9]|[12][0-9]|3[01])'
     timestamp+='T([01][0-9]|2[0-3]):([0-5][0-9])'
     timestamp+=':([0-5][0-9]|60)Z$'
+    local letters=''
     local now='' year month day hour minute second
+
+    case "${1:-}" in
+        -l | --lowercase)
+            letters=lowercase
+            shift
+            ;;
+        -u | --uppercase)
+            letters=uppercase
+            shift
+            ;;
+    esac
 
     case "$#:${1:-}" in
         0:)
@@ -254,7 +332,8 @@ function bc4 {
     # Any other arguments leave now empty, and are refused.
     if [[ ! "$now" =~ $timestamp ]]
     then
-        printf '%s %s\n' >&2 'Usage: bc4' \
+        printf '%s %s %s\n' >&2 'Usage: bc4' \
+            '[-l | --lowercase | -u | --uppercase]' \
             '[yyyy-mm-ddTHH:MM:SSZ | --git [commit]]'
         return 2
     fi
@@ -282,7 +361,12 @@ function bc4 {
     local code="${b1:years / 10:1}$(( years % 10 ))"
     code+="${p5:half_month:1}${p6:block / 361:1}"
 
-    printf '%s\n' "$code"
+    if [[ "$letters" == lowercase ]]
+    then
+        printf '%s\n' "$code" | tr '[:upper:]' '[:lower:]'
+    else
+        printf '%s\n' "$code"
+    fi
 }
 
 # A time as a BC5, such as C6VDJ.
@@ -297,7 +381,19 @@ function bc5 {
     timestamp+='-(0[1-9]|[12][0-9]|3[01])'
     timestamp+='T([01][0-9]|2[0-3]):([0-5][0-9])'
     timestamp+=':([0-5][0-9]|60)Z$'
+    local letters=''
     local now='' year month day hour minute second
+
+    case "${1:-}" in
+        -l | --lowercase)
+            letters=lowercase
+            shift
+            ;;
+        -u | --uppercase)
+            letters=uppercase
+            shift
+            ;;
+    esac
 
     case "$#:${1:-}" in
         0:)
@@ -318,7 +414,8 @@ function bc5 {
     # Any other arguments leave now empty, and are refused.
     if [[ ! "$now" =~ $timestamp ]]
     then
-        printf '%s %s\n' >&2 'Usage: bc5' \
+        printf '%s %s %s\n' >&2 'Usage: bc5' \
+            '[-l | --lowercase | -u | --uppercase]' \
             '[yyyy-mm-ddTHH:MM:SSZ | --git [commit]]'
         return 2
     fi
@@ -347,7 +444,12 @@ function bc5 {
     code+="${p5:half_month:1}${p6:block / 361:1}"
     code+="${p7:block / 19 % 19:1}"
 
-    printf '%s\n' "$code"
+    if [[ "$letters" == lowercase ]]
+    then
+        printf '%s\n' "$code" | tr '[:upper:]' '[:lower:]'
+    else
+        printf '%s\n' "$code"
+    fi
 }
 
 # A time as a BC8, such as C6VDJBD5.
@@ -364,7 +466,19 @@ function bc8 {
     timestamp+='-(0[1-9]|[12][0-9]|3[01])'
     timestamp+='T([01][0-9]|2[0-3]):([0-5][0-9])'
     timestamp+=':([0-5][0-9]|60)Z$'
+    local letters=''
     local now='' year month day hour minute second
+
+    case "${1:-}" in
+        -l | --lowercase)
+            letters=lowercase
+            shift
+            ;;
+        -u | --uppercase)
+            letters=uppercase
+            shift
+            ;;
+    esac
 
     case "$#:${1:-}" in
         0:)
@@ -385,7 +499,8 @@ function bc8 {
     # Any other arguments leave now empty, and are refused.
     if [[ ! "$now" =~ $timestamp ]]
     then
-        printf '%s %s\n' >&2 'Usage: bc8' \
+        printf '%s %s %s\n' >&2 'Usage: bc8' \
+            '[-l | --lowercase | -u | --uppercase]' \
             '[yyyy-mm-ddTHH:MM:SSZ | --git [commit]]'
         return 2
     fi
@@ -415,7 +530,12 @@ function bc8 {
     code+="${p9:second_in_block / 10:1}"
     code+="$(( second_in_block % 10 ))"
 
-    printf '%s\n' "$code"
+    if [[ "$letters" == lowercase ]]
+    then
+        printf '%s\n' "$code" | tr '[:upper:]' '[:lower:]'
+    else
+        printf '%s\n' "$code"
+    fi
 }
 
 

@@ -16,6 +16,10 @@ SUITE = yaml.safe_load((Path(__file__).parent / 'tests.yaml').read_text())
 NO_YEAR_0 = 'A datetime has no year 0.'
 NO_LEAP_SECONDS = 'A datetime has no leap seconds.'
 
+# Letters that are not ASCII, with capitals that are: I and S.
+DOTLESS_I = '\N{LATIN SMALL LETTER DOTLESS I}'
+LONG_S = '\N{LATIN SMALL LETTER LONG S}'
+
 
 def cases(groups, direction):
     """The cases of groups in one direction, as parameters of a test, named
@@ -77,11 +81,13 @@ def assert_time(actual, expected):
 
 @pytest.mark.parametrize('case', cases(['tc5', 'tc8', 'tcx', 'tcn'], 'decode'))
 def test_parse(case):
-    if case['input'].startswith('0000'):
-        with pytest.raises(ValueError, match='cannot hold the year 0000'):
-            timecode.parse(case['input'])
-    else:
-        assert_time(timecode.parse(case['input']), time_at(case['output']))
+    # A code may be in capitals or in lowercase.
+    for code in (case['input'], case['input'].lower()):
+        if code.startswith('0000'):
+            with pytest.raises(ValueError, match='cannot hold the year 0000'):
+                timecode.parse(code)
+        else:
+            assert_time(timecode.parse(code), time_at(case['output']))
 
 
 @pytest.mark.parametrize('case', cases(['tc5', 'tc8', 'tcx', 'tcn'], 'encode'))
@@ -113,9 +119,9 @@ def test_encode(case):
 def test_parse_bc(case):
     near = time_at(case['near'])
 
-    assert_time(
-        timecode.parse_bc(case['input'], near), time_at(case['output'])
-    )
+    # A code may be in capitals or in lowercase.
+    for code in (case['input'], case['input'].lower()):
+        assert_time(timecode.parse_bc(code, near), time_at(case['output']))
 
 
 @pytest.mark.parametrize('case', cases(['bc'], 'encode'))
@@ -237,8 +243,11 @@ def test_near_the_present():
         ('2026VDJBD50', 'TimeCodes have from 4 to 10 places'),
         ('2026VDJBD5 ', 'TimeCodes have from 4 to 10 places'),
         ('2026M', "'M' is not allowed in P5"),
-        ('2026vdjb', "'v' is not allowed in P5"),
         ('C6VD', "'C' is not allowed in P1"),
+        # Only ASCII letters are read in lowercase, though others have
+        # capitals that are allowed in a place.
+        (f'2026VDJB{DOTLESS_I}5', f"'{DOTLESS_I}' is not allowed in P9"),
+        (f'2026VDJ{LONG_S}', f"'{LONG_S}' is not allowed in P8"),
         ('2026V.5', 'Only a TCX may have a fraction'),
         ('2026VDJBD.5', 'Only a TCX may have a fraction'),
         ('2026VDJBD5.1.2', 'TimeCodes have at most one decimal point'),
@@ -263,8 +272,9 @@ def test_parse_errors(code, error):
         ('C6VDJBD50', 'Bicentennial codes have from 2 to 8 places'),
         ('U6', "'U' is not allowed in B1"),
         ('26VD', "'2' is not allowed in B1"),
-        ('c6', "'c' is not allowed in B1"),
         ('C6M', "'M' is not allowed in P5"),
+        (f'{DOTLESS_I}6VD', f"'{DOTLESS_I}' is not allowed in B1"),
+        (f'C6VDJ{LONG_S}', f"'{LONG_S}' is not allowed in P8"),
         ('C6VDJB.5', 'Only a BC8 may have a fraction'),
         ('C6VDJBD5.', 'Fractions of the second have 1 to 9 digits'),
         ('C6VDJBD5.1234567890', 'Fractions of the second have 1 to 9'),

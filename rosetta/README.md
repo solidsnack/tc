@@ -20,8 +20,9 @@ Apart from Bash's, the encoders take a time, `t`. `encode(t, n)` and
 precision of the time if `n` is left out. `tc5(t)` and `tc8(t)` give a TC5
 and a TC8. `tcx(t, p)` gives a TCX with `p` digits of the fraction of the
 second, from 0 to 9, or none if `p` is left out. The parsers take a code of
-any length. Codes past the end of their half month, like those of leap
-seconds, are read as the last second of the half month.
+any length, in capitals or in lowercase. Codes past the end of their half
+month, like those of leap seconds, are read as the last second of the half
+month.
 
 The others are packages, in the usual form for their languages, with tests
 of their own. They encode and parse bicentennial codes as well as
@@ -37,8 +38,9 @@ Each port also gives the revision of the specification it follows:
 `timecode.SPEC_VERSION` in ECMAScript 5 and Python,
 `timecode_spec_version()` in SQL, `SPEC_VERSION` in Bash,
 `timecode.SpecVersion` in Go and `TimeCode::SPEC_VERSION` in Ruby. The Bash
-port and the packages follow 1.1.0, for their bicentennial codes; the others
-follow 1.0.0, without them.
+port and the packages follow 1.2.0. The others follow 1.0.0, as they have no
+bicentennial codes, which came in 1.1.0, but they read codes in lowercase, as
+1.2.0 allows.
 
 ## ECMAScript 5
 

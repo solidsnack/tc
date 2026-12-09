@@ -1,21 +1,41 @@
-use clap::{Parser, Subcommand};
+use clap::{Args, Parser, Subcommand};
 use time::{Date, Month, Time, UtcDateTime};
 use timecode::TimeCode;
 
-const AFTER_HELP: &str = "A TIME is a TimeCode or a timestamp in UTC: \
-    yyyy-mm-ddTHH:MM:SS.nnnnnnnnnZ, where the fraction may have from 1 to 9 \
-    digits, and the time may stop after the hours, the minutes or the \
-    seconds, or be left out, as in 2026-10-17Z. Second 60, for a leap \
-    second, is read as second 59. Without --digits, tc and bc show the full \
-    precision of the time.";
+const AFTER_HELP: &str = "A TIME is a TimeCode, in capitals or lowercase, \
+    or a timestamp in UTC: yyyy-mm-ddTHH:MM:SS.nnnnnnnnnZ, where the \
+    fraction may have from 1 to 9 digits, and the time may stop after the \
+    hours, the minutes or the seconds, or be left out, as in 2026-10-17Z. \
+    Second 60, for a leap second, is read as second 59. Without --digits, \
+    tc and bc show the full precision of the time.";
 
 /// Encode and decode TimeCodes: sortable, short timestamps. Without a
 /// command, print the current time as a TC8.
 #[derive(Parser)]
-#[command(name = "timecode", version, after_help = AFTER_HELP)]
+#[command(
+    name = "timecode",
+    version,
+    after_help = AFTER_HELP,
+    args_conflicts_with_subcommands = true
+)]
 struct CLI {
+    #[command(flatten)]
+    letters: Letters,
     #[command(subcommand)]
     command: Option<Command>,
+}
+
+// The letters every command but parse prints its code in: capitals, unless
+// asked for lowercase. --lowercase and --uppercase may not be used together.
+#[derive(Args, Clone, Copy)]
+#[group(multiple = false)]
+struct Letters {
+    /// Print the code in lowercase.
+    #[arg(short, long)]
+    lowercase: bool,
+    /// Print the code in capitals, as by default.
+    #[arg(short, long)]
+    uppercase: bool,
 }
 
 #[derive(Subcommand)]
@@ -23,6 +43,8 @@ enum Command {
     /// Print a time as a TC5 code: the half month.
     #[command(after_help = AFTER_HELP)]
     TC5 {
+        #[command(flatten)]
+        letters: Letters,
         /// The time to encode; by default, now.
         #[arg(value_parser = time)]
         time: Option<TimeCode>,
@@ -30,6 +52,8 @@ enum Command {
     /// Print a time as a TC8 code: the block of 200 seconds.
     #[command(after_help = AFTER_HELP)]
     TC8 {
+        #[command(flatten)]
+        letters: Letters,
         /// The time to encode; by default, now.
         #[arg(value_parser = time)]
         time: Option<TimeCode>,
@@ -46,6 +70,8 @@ enum Command {
             value_parser = clap::value_parser!(u8).range(0..=9),
         )]
         precision: u8,
+        #[command(flatten)]
+        letters: Letters,
         /// The time to encode; by default, now.
         #[arg(value_parser = time)]
         time: Option<TimeCode>,
@@ -61,6 +87,8 @@ enum Command {
             value_parser = clap::value_parser!(u8).range(4..=20),
         )]
         digits: Option<u8>,
+        #[command(flatten)]
+        letters: Letters,
         /// The time to encode; by default, now.
         #[arg(value_parser = time)]
         time: Option<TimeCode>,
@@ -68,6 +96,8 @@ enum Command {
     /// Print a time as a BC4 code: about 20 hours, in a cycle of 200 years.
     #[command(after_help = AFTER_HELP)]
     BC4 {
+        #[command(flatten)]
+        letters: Letters,
         /// The time to encode; by default, now.
         #[arg(value_parser = time)]
         time: Option<TimeCode>,
@@ -75,6 +105,8 @@ enum Command {
     /// Print a time as a BC5 code: about an hour, in a cycle of 200 years.
     #[command(after_help = AFTER_HELP)]
     BC5 {
+        #[command(flatten)]
+        letters: Letters,
         /// The time to encode; by default, now.
         #[arg(value_parser = time)]
         time: Option<TimeCode>,
@@ -82,6 +114,8 @@ enum Command {
     /// Print a time as a BC8 code: the second, in a cycle of 200 years.
     #[command(after_help = AFTER_HELP)]
     BC8 {
+        #[command(flatten)]
+        letters: Letters,
         /// The time to encode; by default, now.
         #[arg(value_parser = time)]
         time: Option<TimeCode>,
@@ -97,6 +131,8 @@ enum Command {
             value_parser = clap::value_parser!(u8).range(2..=18),
         )]
         digits: Option<u8>,
+        #[command(flatten)]
+        letters: Letters,
         /// The time to encode; by default, now.
         #[arg(value_parser = time)]
         time: Option<TimeCode>,
@@ -106,21 +142,37 @@ enum Command {
         /// Print the code, time and descriptor as JSON.
         #[arg(long)]
         json: bool,
-        /// The TimeCode to decode.
+        /// The TimeCode to decode, in capitals or lowercase.
         #[arg(value_name = "CODE", value_parser = code)]
         code: (String, TimeCode),
     },
 }
 
 fn main() {
-    let command = CLI::parse().command.unwrap_or(Command::TC8 { time: None });
+    let CLI { letters, command } = CLI::parse();
+    let command = command.unwrap_or(Command::TC8 {
+        letters,
+        time: None,
+    });
+    // Every command but parse prints a code, which may be in lowercase.
+    let lowercase = match command {
+        Command::TC5 { letters, .. }
+        | Command::TC8 { letters, .. }
+        | Command::TCX { letters, .. }
+        | Command::TC { letters, .. }
+        | Command::BC4 { letters, .. }
+        | Command::BC5 { letters, .. }
+        | Command::BC8 { letters, .. }
+        | Command::BC { letters, .. } => letters.lowercase,
+        Command::Parse { .. } => false,
+    };
     let line = match command {
-        Command::TC5 { time } => time.unwrap_or_else(TimeCode::now).tc5(),
-        Command::TC8 { time } => time.unwrap_or_else(TimeCode::now).tc8(),
-        Command::TCX { precision, time } => {
-            time.unwrap_or_else(TimeCode::now).tcx(precision)
-        }
-        Command::TC { digits, time } => {
+        Command::TC5 { time, .. } => time.unwrap_or_else(TimeCode::now).tc5(),
+        Command::TC8 { time, .. } => time.unwrap_or_else(TimeCode::now).tc8(),
+        Command::TCX {
+            precision, time, ..
+        } => time.unwrap_or_else(TimeCode::now).tcx(precision),
+        Command::TC { digits, time, .. } => {
             let code = time.unwrap_or_else(TimeCode::now);
 
             match digits {
@@ -128,10 +180,10 @@ fn main() {
                 None => code.to_string(),
             }
         }
-        Command::BC4 { time } => time.unwrap_or_else(TimeCode::now).bc4(),
-        Command::BC5 { time } => time.unwrap_or_else(TimeCode::now).bc(5),
-        Command::BC8 { time } => time.unwrap_or_else(TimeCode::now).bc(8),
-        Command::BC { digits, time } => {
+        Command::BC4 { time, .. } => time.unwrap_or_else(TimeCode::now).bc4(),
+        Command::BC5 { time, .. } => time.unwrap_or_else(TimeCode::now).bc(5),
+        Command::BC8 { time, .. } => time.unwrap_or_else(TimeCode::now).bc(8),
+        Command::BC { digits, time, .. } => {
             let code = time.unwrap_or_else(TimeCode::now);
 
             match digits {
@@ -161,7 +213,11 @@ fn main() {
         }
     };
 
-    println!("{line}");
+    if lowercase {
+        println!("{}", line.to_ascii_lowercase());
+    } else {
+        println!("{line}");
+    }
 }
 
 // A time to encode: a timestamp in UTC, or a TimeCode.

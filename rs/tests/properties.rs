@@ -171,6 +171,24 @@ proptest! {
     }
 
     #[test]
+    fn a_code_in_lowercase_reads_as_it_does_in_capitals(
+        t in instant(),
+        n in 2..=18u8,
+    ) {
+        let code = TimeCode::try_from(t).unwrap();
+        let (tc, bc) = (code.tc(n + 2), code.bc(n));
+
+        prop_assert_eq!(
+            TimeCode::parse(&tc.to_ascii_lowercase()).unwrap(),
+            TimeCode::parse(&tc).unwrap(),
+        );
+        prop_assert_eq!(
+            TimeCode::parse_bc_near(&bc.to_ascii_lowercase(), code).unwrap(),
+            TimeCode::parse_bc_near(&bc, code).unwrap(),
+        );
+    }
+
+    #[test]
     fn a_shorter_code_reads_as_the_start_of_its_window(
         t in instant(),
         n in 4..=20u8,
@@ -332,4 +350,16 @@ proptest! {
             prop_assert_eq!(read, d);
         }
     }
+}
+
+// Only ASCII letters are read in lowercase, though others have capitals
+// that are allowed in a place: ı is not I, and ſ is not S.
+#[test]
+fn a_letter_that_is_not_ascii_is_rejected() {
+    let near = TimeCode::parse("2026").unwrap();
+
+    assert!(TimeCode::parse("2026VDJBı5").is_err());
+    assert!(TimeCode::parse("2026VDJſ").is_err());
+    assert!(TimeCode::parse_bc_near("ı6VD", near).is_err());
+    assert!(TimeCode::parse_bc_near("C6VDJſ", near).is_err());
 }

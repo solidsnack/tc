@@ -8,11 +8,11 @@
 -- second.
 --
 -- timecode_parse(code) gives the timestamptz a TimeCode of any length stands
--- for.
+-- for. The code may be in capitals or in lowercase.
 --
 -- timecode_spec_version() gives the revision of the specification that
 -- these macros follow. They have no bicentennial codes, which came in
--- 1.1.0.
+-- 1.1.0, but they read codes in lowercase, as 1.2.0 allows.
 --
 -- The macros cast what they are given to a timestamptz, as a function that
 -- takes one would, so a timestamp is read in the session's time zone. The
@@ -124,7 +124,13 @@ CREATE OR REPLACE MACRO timecode_digit(places, chars, place) AS
 
 CREATE OR REPLACE MACRO timecode_parse(code) AS (
   WITH parts AS (
-         SELECT split_part(code, '.', 1) AS places,
+         -- The places are read in capitals, so that a code may be given in
+         -- lowercase. Only ASCII letters change, since upper() would also
+         -- turn ı into I and ſ into S.
+         SELECT split_part(translate(code,
+                                     'abcdefghijklmnopqrstuvwxyz',
+                                     'ABCDEFGHIJKLMNOPQRSTUVWXYZ'),
+                           '.', 1) AS places,
                 CASE WHEN contains(code, '.')
                      THEN split_part(code, '.', 2)
                  END AS fraction

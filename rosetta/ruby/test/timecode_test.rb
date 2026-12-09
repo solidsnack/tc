@@ -14,7 +14,10 @@ class TimeCodeTest < Minitest::Test
     %w[tc5 tc8 tcx tcn].each do |group|
         SUITE[group]['decode'].each do |c|
             define_method("test_parse_#{group}_#{c['input']}") do
-                assert_time time_at(c['output']), TimeCode.parse(c['input'])
+                # A code may be in capitals or in lowercase.
+                [c['input'], c['input'].downcase].each do |code|
+                    assert_time time_at(c['output']), TimeCode.parse(code)
+                end
             end
         end
 
@@ -38,8 +41,10 @@ class TimeCodeTest < Minitest::Test
         define_method("test_parse_bc_#{c['input']}_near_#{c['near']}") do
             near = time_at(c['near'])
 
-            assert_time time_at(c['output']),
-                        TimeCode.parse_bc(c['input'], near)
+            # A code may be in capitals or in lowercase.
+            [c['input'], c['input'].downcase].each do |code|
+                assert_time time_at(c['output']), TimeCode.parse_bc(code, near)
+            end
         end
     end
 
@@ -129,10 +134,14 @@ class TimeCodeTest < Minitest::Test
 
     def test_parse_errors
         [
-            '', '202', '2026VDJBD50', '2026VDJBD5 ', '2026M', '2026vdjb',
-            'C6VD', '2026V.5', '2026VDJBD.5', '2026VDJBD5.',
-            '2026VDJBD5.1234567890', '2026VDJBD5.1.2', '2026VDJBD5.-1',
-            '2026VDJBD5.2a', "2026VDJBD5.2\n"
+            '', '202', '2026VDJBD50', '2026VDJBD5 ', '2026M', 'C6VD',
+            '2026V.5', '2026VDJBD.5', '2026VDJBD5.', '2026VDJBD5.1234567890',
+            '2026VDJBD5.1.2', '2026VDJBD5.-1', '2026VDJBD5.2a',
+            "2026VDJBD5.2\n",
+            # Only ASCII letters are read in lowercase, though others
+            # have capitals that are allowed in a place: ı is not I, and
+            # ſ is not S.
+            '2026VDJBı5', '2026VDJſ'
         ].each do |code|
             assert_raises(ArgumentError, code.inspect) { TimeCode.parse(code) }
         end
@@ -140,8 +149,8 @@ class TimeCodeTest < Minitest::Test
 
     def test_parse_bc_errors
         [
-            '', 'C', 'C6VDJBD50', 'U6', '26VD', 'C6M', 'c6', 'C6VDJB.5',
-            'C6VDJBD5.', 'C6VDJBD5.1234567890'
+            '', 'C', 'C6VDJBD50', 'U6', '26VD', 'C6M', 'C6VDJB.5',
+            'C6VDJBD5.', 'C6VDJBD5.1234567890', 'ı6VD', 'C6VDJſ'
         ].each do |code|
             assert_raises(ArgumentError, code.inspect) do
                 TimeCode.parse_bc(code)

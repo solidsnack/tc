@@ -5,7 +5,7 @@ TimeCodes are sortable, short timestamps, as specified in
 `TimeCode` class, and a command line tool, `timecode`.
 
 The package is versioned apart from the specification. It exports
-`SPEC_VERSION`, the revision of the specification it follows: `'1.1.0'`.
+`SPEC_VERSION`, the revision of the specification it follows: `'1.2.0'`.
 
 ## Library
 
@@ -22,6 +22,9 @@ TimeCode.bc4(t) // 'C6VD'
 TimeCode.of(t).bc() // 'C6VDJBD5.25'
 TimeCode.parseBC('C6VDJB').toInstant() // 2026-10-17T14:23:20Z, near now
 ```
+
+`TimeCode.parse` and `TimeCode.parseBC` read a code in capitals or in
+lowercase.
 
 A bicentennial code writes the year as its place in a cycle of 200 years, so
 `C6` is 2026, and also 1826 and 2226. `TimeCode.parseBC` reads it in the year
@@ -54,7 +57,10 @@ timecode bc4 2026-10-17T14:23:45Z  # C6VD
 timecode bc5 2026-10-17T14:23:45Z  # C6VDJ
 timecode bc8                       # the current time, as C6VDJBD5
 timecode bc -d 6                   # the current time, as C6VDJB
+timecode -l                        # the current time, as 2026vdjb
+timecode bc4 -l 2026vdjbd5         # c6vd
 timecode parse 2026VDJB            # 2026-10-17T14:23:20Z
+timecode parse 2026vdjb            # 2026-10-17T14:23:20Z
 timecode parse --json 2026VDJB
 timecode --help
 ```
@@ -67,6 +73,13 @@ be left out: `2026-10-17T14:23:45.25Z`, `2026-10-17T14:23:45Z`,
 in the library, second 60, for a leap second, is read as second 59. Without a
 time, the commands encode the current time. Without a command, `timecode` is
 the same as `timecode tc8`.
+
+With `-l` or `--lowercase`, the commands that print a code print it in
+lowercase, for names that must be lowercase, like those of DNS and Kubernetes.
+With `-u` or `--uppercase`, they print it in capitals, as they do by default;
+the two may not be used together. Codes in lowercase sort in time order among
+themselves, but not mixed with codes in capitals. A TimeCode given as a time,
+or to `parse`, may be in capitals or in lowercase.
 
 ## Development
 

@@ -162,7 +162,7 @@ class TimeCode private constructor(
          * The revision of `specification/index.md` that this library
          * follows.
          */
-        const val SPEC_VERSION: String = "1.1.0"
+        const val SPEC_VERSION: String = "1.2.0"
 
         private const val p5: String = "ABCDEFGHIJKLOPQRSTUVWXYZ"
         private const val p6: String = "BDFGHJKLMPQRSTVWXYZ"
@@ -277,10 +277,11 @@ class TimeCode private constructor(
         /**
          * Read a TimeCode of any length, from TC4 to a TCX with a fraction
          * of the second. It stands for the start of the time it covers, so
-         * places that are not present count as 0.
+         * places that are not present count as 0. It may be in capitals or
+         * in lowercase.
          */
         @JvmStatic
-        fun parse(code: String): TimeCode = of(read(code))
+        fun parse(code: String): TimeCode = of(read(capitals(code)))
 
         /**
          * Read a bicentennial code of any length, from BC2 to a BC8 with a
@@ -288,12 +289,12 @@ class TimeCode private constructor(
          * of 200 years, it stands for the one nearest the year of near, by
          * default now: no more than 100 years before it, and less than 100
          * after. As with a TimeCode, it stands for the start of the time it
-         * covers.
+         * covers, and it may be in capitals or in lowercase.
          */
         @JvmStatic
         @JvmOverloads
         fun parseBC(code: String, near: TimeCode = now()): TimeCode {
-            val places = code.substringBefore('.')
+            val places = capitals(code).substringBefore('.')
 
             require(places.length in 2..8) {
                 "Bicentennial codes have from 2 to 8 places."
@@ -379,6 +380,13 @@ class TimeCode private constructor(
         private fun inRange(name: String, value: Int, max: Int) {
             require(value in 0..max) { "The $name must be from 0 to $max." }
         }
+
+        // A code in capitals, as it is read, so that it may be given in
+        // lowercase. Only ASCII letters change, since uppercase() would also
+        // turn ı into I and ſ into S.
+        private fun capitals(code: String): String =
+            code.map { if (it in 'a'..'z') it.uppercaseChar() else it }
+                .joinToString("")
 
         // Reads the components of a TimeCode of any length, from TC4 to TCX
         // with a fraction of the second. Places that are not present count

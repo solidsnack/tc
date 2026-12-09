@@ -1,6 +1,6 @@
 # TimeCodes in Python
 
-A package, `timecode`, that follows revision 1.1.0 of the specification,
+A package, `timecode`, that follows revision 1.2.0 of the specification,
 `../../specification/index.md`. It needs Python 3.11 or later, and nothing
 else.
 
@@ -19,7 +19,7 @@ timecode.parse('2026VDJB')  # datetime(2026, 10, 17, 14, 23, 20, tzinfo=UTC)
 timecode.bc(t, 5)  # 'C6VDJ'
 timecode.bc4(t)  # 'C6VD'
 timecode.parse_bc('C6VDJ')  # datetime(2026, 10, 17, 14, 23, 20, tzinfo=UTC)
-timecode.SPEC_VERSION  # '1.1.0'
+timecode.SPEC_VERSION  # '1.2.0'
 ```
 
 The encoders take a `datetime` and encode it in UTC; one without a time
@@ -30,11 +30,11 @@ with the digits of the fraction of the second up to the last that is not 0.
 any other length, they raise a `ValueError`, as `tcx` does for a precision
 outside 0 to 9.
 
-`parse` and `parse_bc` give a `datetime` in UTC, or raise a `ValueError` for
-a code that is not well formed. `parse_bc` reads a code near a `datetime`,
-by default the present: of the years with its place in the cycle of 200
-years, the one no more than 100 years before the year of that time, and less
-than 100 years after.
+`parse` and `parse_bc` read a code in capitals or in lowercase, and give a
+`datetime` in UTC, or raise a `ValueError` for a code that is not well
+formed. `parse_bc` reads a code near a `datetime`, by default the present:
+of the years with its place in the cycle of 200 years, the one no more than
+100 years before the year of that time, and less than 100 years after.
 
 A `datetime` keeps microseconds, and the years 1 to 9999. So a code made
 here has at most six digits of the fraction of the second that are not 0,

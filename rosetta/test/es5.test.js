@@ -29,6 +29,22 @@ test('tcx takes a precision from 0 to 9 digits', () => {
     assert.throws(() => timecode.tcx(t, 1.5), RangeError)
 })
 
+// Only ASCII letters are read in lowercase, though others have capitals
+// that are allowed in a place: ı is not I, and ſ is not S.
+test('a letter that is not ASCII is rejected', () => {
+    const errors = [
+        ['2026VDJBı5', 'ı is not allowed in P9.'],
+        ['2026VDJſ', 'ſ is not allowed in P8.'],
+    ]
+
+    for (const [code, reason] of errors) {
+        assert.throws(() => timecode.decode(code), {
+            name: 'RangeError',
+            message: reason,
+        })
+    }
+})
+
 // Print a time with each function that gives a code of this group's length.
 const encoders = {
     tc5: (t) => [timecode.encode(t, 5), timecode.tc5(t)],
@@ -44,7 +60,9 @@ for (const group of groups) {
     describe(`tests.yaml: ${group}`, () => {
         for (const { input, output } of suite[group].decode) {
             test(`decode ${input}`, () => {
+                // A code may be in capitals or in lowercase.
                 assert.equal(timecode.decode(input), output)
+                assert.equal(timecode.decode(input.toLowerCase()), output)
             })
         }
 
