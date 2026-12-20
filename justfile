@@ -105,7 +105,8 @@ test-python:
 
 # Runs all the tests.
 [group('test')]
-test: test-rs test-ts test-kt test-rosetta test-go test-ruby test-python
+test: test-rs test-ts test-kt test-rosetta test-go test-ruby test-python \
+    website::test
 
 # Starts a throwaway PostgreSQL server, on a socket in rosetta/tmp/pg.
 [group('test')]
@@ -136,6 +137,9 @@ pg-stop:
 pg-env:
     @printf 'export %s\n' "PGHOST='{{ pg_dir }}'" PGUSER=timecode \
         PGDATABASE=postgres
+
+# The website: just website fills in its page, and website::test tests it.
+mod website
 
 # Checks the flake, and the formatting of its Nix files.
 [group('nix')]
@@ -175,6 +179,7 @@ nix-shells:
     nix develop .#rosetta --command just test-go
     nix develop .#rosetta --command just test-ruby
     nix develop .#rosetta --command just test-python
+    nix develop .#rosetta --command just website::test
 
 # Builds the command line tools as a flake that uses this one would.
 [group('nix')]

@@ -188,8 +188,7 @@ DuckDB tests use the `duckdb` command, in memory. Either is skipped when its
 database cannot be reached. The Bash tests give the script the timestamp
 of each case, and run it with a `date` command of their own, which gives
 the fraction of the second too; they run it with `--git` in a repository of
-their own, made with `git`. The tests also check the encoder of the clock on
-the website, `../website/timecode.js`, against the same cases.
+their own, made with `git`.
 
 From anywhere in the repository, `just test-rosetta` runs the tests with a
 throwaway PostgreSQL server, on a socket in `tmp/pg`, and stops it after.
