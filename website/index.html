@@ -1,0 +1,1055 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="description"
+        content="Sortable, short, purely alphanumeric timestamps.">
+    <title>TimeCodes</title>
+    <style>
+        :root {
+            color-scheme: light dark;
+            --page: #fbfaf8;
+            --band: #f1eee8;
+            --ink: #1c1b19;
+            --muted: #6f6a62;
+            --rule: #dcd7cf;
+            --code: #efebe4;
+            --link: #9a3412;
+            --serif: Charter, 'Bitstream Charter', 'Sitka Text', Cambria,
+                serif;
+            --sans: system-ui, sans-serif;
+            --mono: ui-monospace, 'SF Mono', 'Cascadia Mono', 'Segoe UI Mono',
+                Menlo, Consolas, 'Liberation Mono', monospace;
+        }
+
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --page: #151413;
+                --band: #1e1c1a;
+                --ink: #e9e6e1;
+                --muted: #9d978e;
+                --rule: #37332e;
+                --code: #26231f;
+                --link: #f0a37a;
+            }
+        }
+
+        *,
+        *::before,
+        *::after {
+            box-sizing: border-box;
+        }
+
+        body {
+            margin: 0;
+            background: var(--page);
+            color: var(--ink);
+            font: 1.0625rem/1.65 var(--serif);
+            text-size-adjust: 100%;
+        }
+
+        header {
+            padding: 1.5rem 1rem;
+            background: var(--band);
+            border-bottom: 1px solid var(--rule);
+        }
+
+        /* The clock: TC8 and TCX, then TC20, then TC5, BC5 and BC8, then
+           RFC 3339. The gaps between the cells show the color of the grid,
+           as rules. */
+        .clock {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: 1px;
+            max-width: 48rem;
+            margin: 0 auto;
+            overflow: hidden;
+            background: var(--rule);
+            border: 1px solid var(--rule);
+            border-radius: 0.5rem;
+        }
+
+        .clock > div {
+            grid-column: span 2;
+            padding: 0.75rem 0.5rem;
+            background: var(--page);
+            text-align: center;
+        }
+
+        .clock > .half {
+            grid-column: span 3;
+        }
+
+        .clock > .whole {
+            grid-column: span 6;
+        }
+
+        .clock dt {
+            color: var(--muted);
+            font: 600 0.75rem/1 var(--sans);
+            letter-spacing: 0.1em;
+        }
+
+        /* Monospaced, so that the codes don't shift as they change, and
+           with a slashed zero, unlike the O of P9. */
+        .clock dd {
+            min-height: 1.2em;
+            margin: 0.5rem 0 0;
+            font: clamp(1rem, 4.2vw, 1.75rem)/1.2 var(--mono);
+            font-variant-numeric: slashed-zero;
+            white-space: nowrap;
+        }
+
+        .clock > .whole dd {
+            font-size: clamp(1.125rem, 5.5vw, 2.5rem);
+        }
+
+        main {
+            max-width: 46rem;
+            margin: 0 auto;
+            padding: 1rem 1rem 4rem;
+        }
+
+        h1,
+        h2,
+        h3,
+        h4 {
+            line-height: 1.25;
+        }
+
+        h1 {
+            margin: 1.5rem 0 1rem;
+            font-size: 2rem;
+        }
+
+        h2 {
+            margin: 2.5rem 0 1rem;
+            padding-top: 1.5rem;
+            border-top: 1px solid var(--rule);
+            font-size: 1.5rem;
+        }
+
+        h3 {
+            margin: 2rem 0 0.75rem;
+            font-size: 1.25rem;
+        }
+
+        h4 {
+            margin: 1.5rem 0 0.5rem;
+            font-size: 1.0625rem;
+        }
+
+        a {
+            color: var(--link);
+        }
+
+        ul {
+            padding-left: 1.5rem;
+        }
+
+        code {
+            padding: 0.1em 0.3em;
+            background: var(--code);
+            border-radius: 0.25rem;
+            font-family: var(--mono);
+            font-size: 0.875em;
+            font-variant-numeric: slashed-zero;
+        }
+
+        pre {
+            overflow-x: auto;
+            padding: 1rem 1.25rem;
+            background: var(--code);
+            border-radius: 0.5rem;
+            font-size: 0.875rem;
+            line-height: 1.55;
+        }
+
+        pre code {
+            padding: 0;
+            background: none;
+            font-size: inherit;
+        }
+
+        /* Wide tables scroll, rather than the page. */
+        table {
+            display: block;
+            width: max-content;
+            max-width: 100%;
+            margin: 1.25rem 0;
+            overflow-x: auto;
+            border-spacing: 0;
+            font-size: 0.9375rem;
+        }
+
+        th,
+        td {
+            padding: 0.4rem 0.9rem 0.4rem 0;
+            border-bottom: 1px solid var(--rule);
+            text-align: left;
+        }
+
+        th {
+            color: var(--muted);
+            font: 600 0.8125rem/1.4 var(--sans);
+            letter-spacing: 0.04em;
+        }
+
+        /* The characters of each place are spaced out in ASCII order. */
+        td code {
+            white-space: pre;
+        }
+    </style>
+    <noscript>
+        <style>
+            /* Without JavaScript, the Markdown is shown as it is. */
+            main > script {
+                display: block;
+                font: 0.875rem/1.55 var(--mono);
+                white-space: pre-wrap;
+            }
+        </style>
+    </noscript>
+</head>
+<body>
+    <header>
+        <dl class="clock">
+            <div class="half"><dt>TC8</dt><dd id="tc8"></dd></div>
+            <div class="half"><dt>TCX</dt><dd id="tcx"></dd></div>
+            <div class="whole"><dt>TC20</dt><dd id="tc20"></dd></div>
+            <div><dt>TC5</dt><dd id="tc5"></dd></div>
+            <div><dt>BC5</dt><dd id="bc5"></dd></div>
+            <div><dt>BC8</dt><dd id="bc8"></dd></div>
+            <div class="whole"><dt>RFC 3339</dt><dd id="rfc3339"></dd></div>
+        </dl>
+    </header>
+    <main>
+        <!-- ../specification/index.md, which the justfile fills in. -->
+        <script type="text/markdown" id="spec">
+# TimeCodes: Sortable, Short Timestamps
+
+- Specification: TimeCode
+- Summary: Sortable, short, purely alphanumeric timestamps.
+- Revision: 1.1.0
+- As Of: 2026-10-24
+
+TimeCodes are short strings of digits and capital letters that identify a time
+in UTC. They are meant for release tags, lot numbers, purchase orders and other
+identifiers that incorporate a date and time in a simple, flat character set.
+They are much shorter than ISO 8601, RFC 3339, and RFC 9557 timestamps of
+comparable precision and do not make use of special characters.
+
+- The TCX code provides resolution of single seconds in 10 characters, which
+  takes 20 characters in the usual format.
+- The TC8 code provides resolution of 200 seconds -- almost 160000 codes per
+  year -- in 8 characters.
+- The TC5 code provides resolution of half-months in 5 characters.
+- The BC4 code provides resolution of about 20 hours in 4 characters, in a
+  cycle of 200 years (see "Bicentennial Codes", below).
+
+The codes contain the year in full, followed by a mostly-alpha encoding of the
+time within the year:
+
+- RFC 3339: `2019-10-19T05:20:50Z`
+- TC5: `2019V`
+- TC8: `2019VGGY`
+- TCX: `2019VGGYH0`
+
+The codes can be extended to subsecond precision (see "Variations", below) by
+adding a `.` and subseconds to TCX.
+
+The letters allowed in each place were chosen in an iterative way to avoid
+natural language words and variations of offensive words, including those with
+vowels or consonants dropped.
+
+## Common Definitions
+
+### Places
+
+| Place | Characters                             |
+| ----- | -------------------------------------- |
+| P1    | `0123456789                          ` |
+| P2    | `0123456789                          ` |
+| P3    | `0123456789                          ` |
+| P4    | `0123456789                          ` |
+| P5    | `          ABCDEFGHIJKL  OPQRSTUVWXYZ` |
+| P6    | `           B D FGH JKLM  PQRST VWXYZ` |
+| P7    | `           BCD FGH JKLMN PQR   VWXYZ` |
+| P8    | `           BCD FGH J LMN PQRS  VWXYZ` |
+| P9    | `           BCDEF HIJ LMNOPQ   UVWXYZ` |
+| PX    | `0123456789                          ` |
+
+The characters allowed in each place are listed in ASCII order, and they
+stand for the digits 0, 1, 2 and so on, in that order.
+
+### Components of the Time Code
+
+A time code writes out four components of a time in UTC, from the most
+significant to the least: the year, the half month, the block of 200 seconds
+within the half month, and the second within the block.
+
+#### The Year
+
+The year is written in P1 to P4, in decimal, with leading zeros. TimeCodes
+cover the years 0000 to 9999.
+
+#### The Half Month
+
+Each month of the UTC calendar is divided into two half months, each with
+room for 15.5 days. The first half month begins with the month and ends at
+12:00 on the 16th. The second begins at 12:00 on the 16th and ends with the
+month. The half months of a year are numbered from 0, the first half of
+January, to 23, the second half of December.
+
+The half month is written in P5, from `A` for the first half of January to
+`Z` for the second half of December.
+
+#### The Block of 200 Seconds
+
+The time since the start of the half month is counted in whole seconds and
+divided into blocks of 200 seconds, numbered from 0. The block is written in
+P6 to P8, as three digits in base 19, which allows 6859 blocks.
+
+A half month has room for 15.5 days, or 6696 blocks, so blocks 6696 to
+6858 are left over. The second half month is shorter in months of fewer
+than 31 days, which leave its last blocks unused. So a day and time of the
+month always falls in the same block, in every month of every year.
+
+In leap years, February 29th takes blocks that February otherwise leaves
+unused: the same blocks as the 29th of any other month. For example,
+`2024-02-29T12:00:00Z` has the TCX `2024DWNQB0`, and `2026-03-29T12:00:00Z`
+has the TCX `2026FWNQB0`.
+
+A leap second is added at the end of a month, as 23:59:60 on its last day,
+so it always falls at the end of a second half month. Each leap second takes
+the next second in the count. In a month of 31 days, that is the first second
+of block 6,696, which is otherwise unused: the leap second at the end of 2016
+is `2016ZZNMB0`, just after `2016ZZNLZ9` for 23:59:59. In a shorter month, it
+is the second that would be 00:00:00 on the day after the last, which the
+month otherwise leaves unused. The next half month counts from 0 again, so a
+leap second never changes the code of a later time.
+
+#### The Second Within the Block
+
+The second within the block, from 0 to 199, is written in P9 and PX: the tens
+of seconds in P9, in base 20, and the seconds in PX, in decimal. A TCX may be
+followed by `.` and decimal digits for a fraction of the second, as in
+`2026VDJBD5.25`. Codes with fractions still sort in time order.
+
+### Calculating a TimeCode
+
+The calculation is presented in terms of a `Temporal.Instant`, as specified
+by the TC39 Temporal proposal (<https://tc39.es/proposal-temporal/docs/>).
+
+```ts
+function timecode(t: Temporal.Instant, digits?: number): string {
+    const p5: string = 'ABCDEFGHIJKLOPQRSTUVWXYZ'
+    const p6: string = 'BDFGHJKLMPQRSTVWXYZ'
+    const p7: string = 'BCDFGHJKLMNPQRVWXYZ'
+    const p8: string = 'BCDFGHJLMNPQRSVWXYZ'
+    const p9: string = 'BCDEFHIJLMNOPQUVWXYZ'
+
+    const utc: Temporal.ZonedDateTime = t.toZonedDateTimeISO('UTC')
+    const nanoseconds = (utc.millisecond * 1e6) +
+        (utc.microsecond * 1e3) +
+        utc.nanosecond
+    const year = utc.year
+
+    if (year < 0 || year > 9999) {
+        throw new RangeError('TimeCodes support four digit years.')
+    }
+
+    const mBegin = utc.with({ day: 1 }).startOfDay()
+    const locInMonth = (t.epochMilliseconds - mBegin.epochMilliseconds) / 1000
+
+    // The start of the second half month in seconds. 372 hours is 15.5 days.
+    const hm2Begin = 372 * 3600
+
+    // Calculate offsets needed if we are in the second half-month.
+    const corrections = locInMonth < hm2Begin ? [0, 0] : [1, -hm2Begin]
+
+    // Calculate the half-month index.
+    const wholeMonth = utc.month - 1
+    const halfMonth = (2 * wholeMonth) + corrections[0]
+
+    // Calculate the block of 200s and the seconds in the block.
+    const locInHalfMonth = locInMonth + corrections[1]
+    const block = Math.floor(locInHalfMonth / 200)
+    const second = locInHalfMonth % 200
+
+    // Now we have the four components: year, half-month, block and seconds.
+
+    let accum = ''
+
+    while (digits === undefined || accum.length < digits) {
+        if (accum.length < 4) {
+            accum = `${year}`.padStart(4, '0')
+            continue
+        }
+
+        if (accum.length < 5) {
+            accum += p5[halfMonth]
+            continue
+        }
+
+        if (accum.length < 8) {
+            accum += p6[Math.floor(block / (19 * 19))]
+            accum += p7[Math.floor((block / 19) % 19)]
+            accum += p8[block % 19]
+            continue
+        }
+
+        if (accum.length < 10) {
+            accum += p9[Math.floor(second / 10)]
+            accum += `${Math.floor(second % 10)}`
+            continue
+        }
+
+        if (digits || nanoseconds > 0) {
+            accum += '.' + `${nanoseconds}`.padStart(9, '0')
+        } else {
+            accum += '.0'
+        }
+
+        break
+    }
+
+    return digits ? accum.slice(0, digits === 11 ? 12 : digits) : accum
+}
+```
+
+## TC5
+
+The TC5 TimeCode is a representation of a time in UTC to a granularity of one
+half month. It comprises places P1 through P5: the year and the half month.
+
+| UTC                    | TC5     |
+| ---------------------- | ------- |
+| `1969-07-20T20:17:40Z` | `1969P` |
+| `2000-01-01T00:00:00Z` | `2000A` |
+| `2026-10-16T11:59:59Z` | `2026U` |
+| `2026-10-16T12:00:00Z` | `2026V` |
+| `2026-10-17T14:23:45Z` | `2026V` |
+
+Using the program shown earlier, TC5 codes can be produced by calling
+`timecode(..., 5)`.
+
+## TC8
+
+The TC8 TimeCode is a representation of a time in UTC to a granularity of one
+block of 200 seconds. It comprises places P1 through P8: the year, the half
+month and the block of 200 seconds.
+
+| UTC                    | TC8        |
+| ---------------------- | ---------- |
+| `1969-07-20T20:17:40Z` | `1969PJFW` |
+| `2000-01-01T00:00:00Z` | `2000ABBB` |
+| `2026-10-16T11:59:59Z` | `2026UZNL` |
+| `2026-10-16T12:00:00Z` | `2026VBBB` |
+| `2026-10-17T14:23:45Z` | `2026VDJB` |
+
+Using the program shown earlier, TC8 codes can be produced by calling
+`timecode(..., 8)`.
+
+## TCX
+
+The TCX TimeCode is a representation of a time in UTC to a granularity of one
+second. It comprises places P1 through PX: the year, the half month, the
+block of 200 seconds and the second within the block.
+
+| UTC                    | TCX          |
+| ---------------------- | ------------ |
+| `1969-07-20T20:17:40Z` | `1969PJFWI0` |
+| `2000-01-01T00:00:00Z` | `2000ABBBB0` |
+| `2026-10-16T11:59:59Z` | `2026UZNLZ9` |
+| `2026-10-16T12:00:00Z` | `2026VBBBB0` |
+| `2026-10-17T14:23:45Z` | `2026VDJBD5` |
+
+Using the program shown earlier, TCX codes can be produced by calling
+`timecode(..., 10)`.
+
+## Variations
+
+By keeping fractional seconds or clipping the codes described above, we have,
+informally, codes ranging from TC4 (just the year) to TC20 (nanoseconds):
+
+- RFC 3339: `2019-10-19T05:20:50.992615967Z`
+- TC4: `2019`
+- TC5: `2019V`
+- TC6: `2019VG`
+- ...
+- TC11: (Doesn't really make sense -- the example code formats it like TC12.)
+- TC12: `2019VGGYH0.9`
+- ...
+- TC16: `2019VGGYH0.99261`
+- ...
+- TC20: `2019VGGYH0.992615967`
+
+## Parsing a TimeCode
+
+A TimeCode of any length, from TC4 to a TCX with a fraction of the second,
+stands for the start of the time it covers, so places that are not present
+count as 0. For example, `2026V` stands for `2026-10-16T12:00:00Z`, and
+`2026VDJBD` for `2026-10-17T14:23:40Z`.
+
+A `Temporal.Instant` has no leap seconds, so the program below reads a leap
+second, like any code past the end of its half month, as the last second of
+the half month. Temporal does the same with 23:59:60: `2016ZZNMB0` is read
+as `2016-12-31T23:59:59Z`, the same as `2016ZZNLZ9`.
+
+```ts
+function parseTimecode(code: string): Temporal.Instant {
+    const decimal: string = '0123456789'
+    const p5: string = 'ABCDEFGHIJKLOPQRSTUVWXYZ'
+    const p6: string = 'BDFGHJKLMPQRSTVWXYZ'
+    const p7: string = 'BCDFGHJKLMNPQRVWXYZ'
+    const p8: string = 'BCDFGHJLMNPQRSVWXYZ'
+    const p9: string = 'BCDEFHIJLMNOPQUVWXYZ'
+
+    const [places, fraction, ...extra] = code.split('.')
+
+    if (places.length < 4 || places.length > 10) {
+        throw new RangeError('TimeCodes have from 4 to 10 places.')
+    }
+
+    if (extra.length > 0) {
+        throw new RangeError('TimeCodes have at most one decimal point.')
+    }
+
+    if (fraction !== undefined && places.length < 10) {
+        throw new RangeError('Only a TCX may have a fraction of the second.')
+    }
+
+    if (fraction !== undefined && !/^[0-9]{1,9}$/.test(fraction)) {
+        throw new RangeError('Fractions of the second have 1 to 9 digits.')
+    }
+
+    // The digit a place stands for. Places that are not present count as 0.
+    const digit = (chars: string, i: number): number => {
+        if (i >= places.length) {
+            return 0
+        }
+
+        const n = chars.indexOf(places[i])
+
+        if (n < 0) {
+            const place = i < 9 ? `P${i + 1}` : 'PX'
+            throw new RangeError(`${places[i]} is not allowed in ${place}.`)
+        }
+
+        return n
+    }
+
+    // First, the four components: year, half-month, block and seconds.
+
+    const year = (1000 * digit(decimal, 0)) +
+        (100 * digit(decimal, 1)) +
+        (10 * digit(decimal, 2)) +
+        digit(decimal, 3)
+    const halfMonth = digit(p5, 4)
+    const block = (19 * 19 * digit(p6, 5)) +
+        (19 * digit(p7, 6)) +
+        digit(p8, 7)
+    const second = (10 * digit(p9, 8)) + digit(decimal, 9)
+    const nanoseconds = fraction === undefined
+        ? 0
+        : Number(fraction.padEnd(9, '0'))
+
+    // The start of the second half month in seconds. 372 hours is 15.5 days.
+    const hm2Begin = 372 * 3600
+
+    const wholeMonth = Math.floor(halfMonth / 2)
+    const isSecondHalf = halfMonth % 2 === 1
+
+    const mBegin: Temporal.ZonedDateTime = Temporal.ZonedDateTime.from({
+        year: year,
+        month: wholeMonth + 1,
+        day: 1,
+        timeZone: 'UTC',
+    })
+
+    // The second half month ends with the month, so it is shorter in months
+    // of fewer than 31 days.
+    const hmBegin = isSecondHalf ? hm2Begin : 0
+    const hmLength = isSecondHalf
+        ? (mBegin.daysInMonth * 24 * 3600) - hm2Begin
+        : hm2Begin
+
+    const locInHalfMonth = (block * 200) + second
+
+    // Codes past the end of the half month, like those of leap seconds, are
+    // clipped to its last second. Temporal does the same with 23:59:60.
+    const locInMonth = hmBegin + Math.min(locInHalfMonth, hmLength - 1)
+
+    return mBegin.toInstant().add({
+        seconds: locInMonth,
+        nanoseconds: nanoseconds,
+    })
+}
+```
+
+## Bicentennial Codes
+
+A bicentennial code writes only the place of the year in a cycle of 200
+years, in two places, B1 and B2, where a TimeCode writes the year in full.
+The places after them are those of a TimeCode, from P5 on, so a bicentennial
+code is two characters shorter than the TimeCode of the same time.
+
+| Place | Characters                             |
+| ----- | -------------------------------------- |
+| B1    | `          ABCDEFGHIJKLMNOPQRST      ` |
+| B2    | `0123456789                          ` |
+
+The place of the year in the cycle is the year modulo 200, from 0 to 199:
+the tens in B1, in base 20, and the years in B2, in decimal. So 2000 is
+`A0`, 2026 is `C6` and 2199 is `T9`. The cycle repeats, so 1800 and 2200 are
+`A0` too, and any year has a bicentennial code.
+
+A bicentennial code begins with a letter and a TimeCode with a digit, so the
+two cannot be confused. Within a cycle, bicentennial codes sort in time
+order.
+
+### BC4
+
+The BC4 code is a representation of a time in UTC to a granularity of 361
+blocks of 200 seconds: 20 hours, 3 minutes and 20 seconds. It comprises
+places B1, B2, P5 and P6: the place of the year in the cycle, the half month
+and the first place of the block.
+
+| UTC                    | BC4    |
+| ---------------------- | ------ |
+| `1969-07-20T20:17:40Z` | `Q9PJ` |
+| `2000-01-01T00:00:00Z` | `A0AB` |
+| `2026-10-16T11:59:59Z` | `C6UZ` |
+| `2026-10-16T12:00:00Z` | `C6VB` |
+| `2026-10-17T14:23:45Z` | `C6VD` |
+
+### Variations
+
+Like TimeCodes, bicentennial codes can be clipped or extended with a fraction
+of the second, from BC2 (just the place of the year) to BC18 (nanoseconds).
+A BCn is the TC(n+2) of the same time, with its year written in B1 and B2:
+
+- RFC 3339: `2019-10-19T05:20:50.992615967Z`
+- BC2: `B9`
+- BC3: `B9V`
+- BC4: `B9VG`
+- ...
+- BC8: `B9VGGYH0`
+- BC9: (Formatted like BC10, as TC11 is formatted like TC12.)
+- BC10: `B9VGGYH0.9`
+- ...
+- BC18: `B9VGGYH0.992615967`
+
+### Reading a Bicentennial Code
+
+A bicentennial code does not say which cycle it is in, so it is read near a
+given time, by default the present. Of the years with its place in the
+cycle, it stands for the one nearest the year of that time: no more than 100
+years before it, and less than 100 years after. Read near 2026, `T9` stands
+for 1999 and `C6` for 2026; read near 2130, `C6` stands for 2226.
+
+As with a TimeCode, a bicentennial code stands for the start of the time it
+covers, in the calendar of its year, and a code past the end of its half
+month is read as the last second of the half month. So `A0DZ` stands for
+`2000-02-29T23:59:59Z` when read near 2026, and `2200-02-28T23:59:59Z` when
+read near 2200, which is not a leap year.
+
+### Calculating and Parsing a BC4
+
+```ts
+function bc4(t: Temporal.Instant): string {
+    const b1: string = 'ABCDEFGHIJKLMNOPQRST'
+    const p5: string = 'ABCDEFGHIJKLOPQRSTUVWXYZ'
+    const p6: string = 'BDFGHJKLMPQRSTVWXYZ'
+
+    const utc: Temporal.ZonedDateTime = t.toZonedDateTimeISO('UTC')
+
+    // The place of the year in the cycle, from 0 to 199, for any year.
+    const years = ((utc.year % 200) + 200) % 200
+
+    const mBegin = utc.with({ day: 1 }).startOfDay()
+    const locInMonth = (t.epochMilliseconds - mBegin.epochMilliseconds) / 1000
+
+    // The start of the second half month in seconds. 372 hours is 15.5 days.
+    const hm2Begin = 372 * 3600
+
+    // Calculate offsets needed if we are in the second half-month.
+    const corrections = locInMonth < hm2Begin ? [0, 0] : [1, -hm2Begin]
+
+    // Calculate the half-month index.
+    const wholeMonth = utc.month - 1
+    const halfMonth = (2 * wholeMonth) + corrections[0]
+
+    // Calculate the block of 200s, of which P6 shows the first place.
+    const locInHalfMonth = locInMonth + corrections[1]
+    const block = Math.floor(locInHalfMonth / 200)
+
+    return b1[Math.floor(years / 10)] +
+        `${years % 10}` +
+        p5[halfMonth] +
+        p6[Math.floor(block / (19 * 19))]
+}
+
+function parseBC4(
+    code: string,
+    near: Temporal.Instant = Temporal.Now.instant(),
+): Temporal.Instant {
+    const b1: string = 'ABCDEFGHIJKLMNOPQRST'
+    const decimal: string = '0123456789'
+    const p5: string = 'ABCDEFGHIJKLOPQRSTUVWXYZ'
+    const p6: string = 'BDFGHJKLMPQRSTVWXYZ'
+
+    if (code.length !== 4) {
+        throw new RangeError('A BC4 has 4 places.')
+    }
+
+    // The digit a place stands for.
+    const digit = (chars: string, i: number): number => {
+        const n = chars.indexOf(code[i])
+
+        if (n < 0) {
+            const place = ['B1', 'B2', 'P5', 'P6'][i]
+            throw new RangeError(`${code[i]} is not allowed in ${place}.`)
+        }
+
+        return n
+    }
+
+    const years = (10 * digit(b1, 0)) + digit(decimal, 1)
+    const halfMonth = digit(p5, 2)
+    const block = 19 * 19 * digit(p6, 3)
+
+    // Of the years with this place in the cycle, the one nearest the year
+    // of near: no more than 100 years before it, and less than 100 after.
+    const earliest = near.toZonedDateTimeISO('UTC').year - 100
+    const year = earliest + ((((years - earliest) % 200) + 200) % 200)
+
+    // The start of the second half month in seconds. 372 hours is 15.5 days.
+    const hm2Begin = 372 * 3600
+
+    const wholeMonth = Math.floor(halfMonth / 2)
+    const isSecondHalf = halfMonth % 2 === 1
+
+    const mBegin: Temporal.ZonedDateTime = Temporal.ZonedDateTime.from({
+        year: year,
+        month: wholeMonth + 1,
+        day: 1,
+        timeZone: 'UTC',
+    })
+
+    // The second half month ends with the month, so it is shorter in months
+    // of fewer than 31 days.
+    const hmBegin = isSecondHalf ? hm2Begin : 0
+    const hmLength = isSecondHalf
+        ? (mBegin.daysInMonth * 24 * 3600) - hm2Begin
+        : hm2Begin
+
+    // Codes past the end of the half month are clipped to its last second,
+    // as TimeCodes are.
+    const locInMonth = hmBegin + Math.min(block * 200, hmLength - 1)
+
+    return mBegin.toInstant().add({ seconds: locInMonth })
+}
+```
+        </script>
+    </main>
+    <!-- timecode.js, which the justfile fills in. -->
+    <script id="timecode">
+// TimeCodes and bicentennial codes, calculated as in the
+// specification, for the clock.
+//
+// A time is a count of nanoseconds since 1970, as a BigInt: the
+// epochNanoseconds of a Temporal.Instant, which few browsers have.
+
+// The TimeCode of a time, with so many places, from 4 to 20. As in
+// the specification, a TC11 is formatted like a TC12.
+function timecode(t, digits) {
+    const { year, rest } = encode(t)
+
+    if (year < 0 || year > 9999) {
+        throw new RangeError('TimeCodes support four digit years.')
+    }
+
+    const code = `${year}`.padStart(4, '0') + rest
+
+    return code.slice(0, digits === 11 ? 12 : digits)
+}
+
+// The bicentennial code of a time, with so many places, from 2 to
+// 18. A BC9 is formatted like a BC10, as a TC11 is like a TC12.
+function bc(t, digits) {
+    const b1 = 'ABCDEFGHIJKLMNOPQRST'
+
+    const { year, rest } = encode(t)
+
+    // The place of the year in the cycle, from 0 to 199, for any
+    // year.
+    const years = ((year % 200) + 200) % 200
+    const code = b1[Math.floor(years / 10)] + `${years % 10}` + rest
+
+    return code.slice(0, digits === 9 ? 10 : digits)
+}
+
+// The time that the code of a time with so many places, from 5 to
+// 10, covers: from the start of the code to the start of the next,
+// in milliseconds since 1970. A BCn covers the same time as a
+// TC(n+2).
+function span(milliseconds, places) {
+    const hm = halfMonth(milliseconds)
+
+    if (places === 5) {
+        return [hm.begin, hm.end]
+    }
+
+    // The seconds the last place counts: 361 blocks of 200 seconds
+    // in P6, 19 in P7 and 1 in P8, then 10 seconds in P9 and 1 in
+    // PX.
+    const unit = 1000 * [361 * 200, 19 * 200, 200, 10, 1][places - 6]
+    const begin = hm.begin +
+        (Math.floor((milliseconds - hm.begin) / unit) * unit)
+
+    // The end of the half month cuts its last unit short.
+    return [begin, Math.min(begin + unit, hm.end)]
+}
+
+// The year of a time, and the places of its TimeCode from P5 on,
+// with the fraction of the second to the nanosecond.
+function encode(t) {
+    const p5 = 'ABCDEFGHIJKLOPQRSTUVWXYZ'
+    const p6 = 'BDFGHJKLMPQRSTVWXYZ'
+    const p7 = 'BCDFGHJKLMNPQRVWXYZ'
+    const p8 = 'BCDFGHJLMNPQRSVWXYZ'
+    const p9 = 'BCDEFHIJLMNOPQUVWXYZ'
+
+    // BigInts are divided toward 0, so a time before 1970 is
+    // corrected.
+    let seconds = t / 1000000000n
+
+    if (seconds * 1000000000n > t) {
+        seconds -= 1n
+    }
+
+    const nanoseconds = t - (seconds * 1000000000n)
+    const milliseconds = Number(seconds) * 1000
+    const hm = halfMonth(milliseconds)
+
+    // Calculate the block of 200s and the seconds in the block.
+    const locInHalfMonth = (milliseconds - hm.begin) / 1000
+    const block = Math.floor(locInHalfMonth / 200)
+    const second = locInHalfMonth % 200
+
+    return {
+        year: new Date(milliseconds).getUTCFullYear(),
+        rest: p5[hm.index] +
+            p6[Math.floor(block / (19 * 19))] +
+            p7[Math.floor(block / 19) % 19] +
+            p8[block % 19] +
+            p9[Math.floor(second / 10)] +
+            `${second % 10}` +
+            '.' + `${nanoseconds}`.padStart(9, '0'),
+    }
+}
+
+// The half month of a time in milliseconds since 1970: its index in
+// the year, from 0 to 23, and its start and end, in milliseconds.
+function halfMonth(milliseconds) {
+    const mBegin = new Date(milliseconds)
+    mBegin.setUTCDate(1)
+    mBegin.setUTCHours(0, 0, 0, 0)
+
+    const mEnd = new Date(mBegin.getTime())
+    mEnd.setUTCMonth(mBegin.getUTCMonth() + 1)
+
+    // The start of the second half month. 372 hours is 15.5 days.
+    const hm2Begin = mBegin.getTime() + (372 * 3600 * 1000)
+    const wholeMonth = mBegin.getUTCMonth()
+
+    if (milliseconds < hm2Begin) {
+        return {
+            index: 2 * wholeMonth,
+            begin: mBegin.getTime(),
+            end: hm2Begin,
+        }
+    }
+
+    return {
+        index: (2 * wholeMonth) + 1,
+        begin: hm2Begin,
+        end: mEnd.getTime(),
+    }
+}
+    </script>
+    <!-- marked, which renders the specification: the version that
+         package.json pins, which the justfile fills in. It comes
+         minified, so its lines run past 79 columns. -->
+    <script id="markdown-parser">
+/**
+ * marked v18.1.1 - a markdown parser
+ * Copyright (c) 2018-2026, MarkedJS. (MIT License)
+ * Copyright (c) 2011-2018, Christopher Jeffrey. (MIT License)
+ * https://github.com/markedjs/marked
+ */
+
+/**
+ * DO NOT EDIT THIS FILE
+ * The code in this file is generated from files in ./src/
+ */
+(function(g,f){if(typeof exports=="object"&&typeof module<"u"){module.exports=f()}else if("function"==typeof define && define.amd){define("marked",f)}else {g["marked"]=f()}}(typeof globalThis < "u" ? globalThis : typeof self < "u" ? self : this,function(){var exports={};var __exports=exports;var module={exports};
+"use strict";var V=Object.defineProperty;var Me=Object.getOwnPropertyDescriptor;var Ce=Object.getOwnPropertyNames;var Ie=Object.prototype.hasOwnProperty;var Be=(a,e)=>{for(var t in e)V(a,t,{get:e[t],enumerable:!0})},De=(a,e,t,n)=>{if(e&&typeof e=="object"||typeof e=="function")for(let i of Ce(e))!Ie.call(a,i)&&i!==t&&V(a,i,{get:()=>e[i],enumerable:!(n=Me(e,i))||n.enumerable});return a};var qe=a=>De(V({},"__esModule",{value:!0}),a);var jt={};Be(jt,{Hooks:()=>$,Lexer:()=>T,Marked:()=>H,Parser:()=>O,Renderer:()=>_,TextRenderer:()=>A,Tokenizer:()=>S,defaults:()=>w,getDefaults:()=>M,lexer:()=>Qt,marked:()=>g,options:()=>qt,parse:()=>Gt,parseInline:()=>Ht,parser:()=>Nt,setOptions:()=>Zt,use:()=>Le,walkTokens:()=>vt});module.exports=qe(jt);function M(){return{async:!1,breaks:!1,extensions:null,gfm:!0,hooks:null,pedantic:!1,renderer:null,silent:!1,tokenizer:null,walkTokens:null}}var w=M();function J(a){w=a}var C={exec:()=>null};function D(a){let e=[];return t=>{let n=Math.max(0,Math.min(3,t-1)),i=e[n];return i||(i=a(n),e[n]=i),i}}function h(a,e=""){let t=typeof a=="string"?a:a.source,n={replace:(i,r)=>{let o=typeof r=="string"?r:r.source;return o=o.replace(x.caret,"$1"),t=t.replace(i,o),n},getRegex:()=>new RegExp(t,e)};return n}var Ze=((a="")=>{try{return!!new RegExp("(?<=1)(?<!1)"+a)}catch{return!1}})(),x={codeRemoveIndent:/^(?: {0,3}\t| {1,4})/gm,outputLinkReplace:/\\([\[\]])/g,indentCodeCompensation:/^(\s+)(?:```)/,beginningSpace:/^\s+/,endingHash:/#$/,startingSpaceChar:/^ /,endingSpaceChar:/ $/,endingSpaceTabChar:/[ \t]$/,nonSpaceChar:/[^ ]/,newLineCharGlobal:/\n/g,tabCharGlobal:/\t/g,leadingSpaceTab:/^[ \t]+/,multipleSpaceGlobal:/\s+/g,blankLine:/^[ \t]*$/,doubleBlankLine:/\n[ \t]*\n[ \t]*$/,blockquoteStart:/^ {0,3}>/,blockquoteSetextReplace:/\n {0,3}((?:=+|-+) *)(?=\n|$)/g,blockquoteSetextReplace2:/^ {0,3}>[ \t]?/gm,listReplaceNesting:/^ {1,4}(?=( {4})*[^ ])/g,listIsTask:/^\[[ xX]\] +\S/,listReplaceTask:/^\[[ xX]\] +/,listTaskCheckbox:/\[[ xX]\]/,anyLine:/\n.*\n/,hrefBrackets:/^<(.*)>$/,tableDelimiter:/[:|]/,tableAlignChars:/^\||\| *$/g,tableRowBlankLine:/\n[ \t]*$/,tableAlignRight:/^ *-+: *$/,tableAlignCenter:/^ *:-+: *$/,tableAlignLeft:/^ *:-+ *$/,startATag:/^<a /i,endATag:/^<\/a>/i,startPreScriptTag:/^<(pre|code|kbd|script)(\s|>)/i,endPreScriptTag:/^<\/(pre|code|kbd|script)(\s|>)/i,startAngleBracket:/^</,endAngleBracket:/>$/,pedanticHrefTitle:/^([^'"]*[^\s])\s+(['"])(.*)\2/,unicodeAlphaNumeric:/[\p{L}\p{N}]/u,numericCharacterReference:/&#(?:(\d{1,7})|[Xx]([A-Fa-f0-9]{1,6}));/,numericCharacterReferenceOrAmpersand:/&#(?:(\d{1,7})|[Xx]([A-Fa-f0-9]{1,6}));|&(?!(#\d{1,7}|#[Xx][a-fA-F0-9]{1,6}|\w+);)/g,escapeTest:/[&<>"']/,escapeReplace:/[&<>"']/g,escapeTestNoEncode:/[<>"']|&(?!(#\d{1,7}|#[Xx][a-fA-F0-9]{1,6}|\w+);)/,escapeReplaceNoEncode:/[<>"']|&(?!(#\d{1,7}|#[Xx][a-fA-F0-9]{1,6}|\w+);)/g,caret:/(^|[^\[])\^/g,percentDecode:/%25/g,findPipe:/\|/g,splitPipe:/ \|/,slashPipe:/\\\|/g,carriageReturn:/\r\n|\r/g,spaceLine:/^ +$/gm,notSpaceStart:/^\S*/,endingNewline:/\n$/,listItemRegex:a=>new RegExp(`^( {0,3}${a})((?:[	 ][^\\n]*)?(?:\\n|$))`),nextBulletRegex:D(a=>new RegExp(`^ {0,${a}}(?:[*+-]|\\d{1,9}[.)])((?:[ 	][^\\n]*)?(?:\\n|$))`)),hrRegex:D(a=>new RegExp(`^ {0,${a}}((?:-[ 	]*){3,}|(?:_[ 	]*){3,}|(?:\\*[ 	]*){3,})(?:\\n+|$)`)),fencesBeginRegex:D(a=>new RegExp(`^ {0,${a}}(?:\`\`\`|~~~)`)),headingBeginRegex:D(a=>new RegExp(`^ {0,${a}}#`)),htmlBeginRegex:D(a=>new RegExp(`^ {0,${a}}(?:</?(?:${j})(?: +|$|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\s>]|$)|!--)|<\\?|<![A-Za-z]|<!\\[CDATA\\[)`,"i")),blockquoteBeginRegex:D(a=>new RegExp(`^ {0,${a}}>`))},ve=/^(?:[ \t]*(?:\n|$))+/,He=/^((?: {4}| {0,3}\t)[^\n]+(?:\n(?:[ \t]*(?:\n|$))*)?)+/,Ge=/^ {0,3}(`{3,}(?=[^`\n]*(?:\n|$))|~{3,})([^\n]*)(?:\n|$)(?:|([\s\S]*?)(?:\n|$))(?: {0,3}\1[~`]* *(?=\n|$)|$)/,Q=/^ {0,3}((?:-[\t ]*){3,}|(?:_[ \t]*){3,}|(?:\*[ \t]*){3,})(?:\n+|$)/,Ne=/^ {0,3}(#{1,6})(?=\s|$)(.*)(?:\n+|$)/,ee=/ {0,3}(?:[*+-]|\d{1,9}[.)])/,me=/^(?!bull |blockCode|fences|blockquote|heading|html|table)((?:.|\n(?!\s*?\n|bull |fences|blockquote|heading|hr|html|table))+?)\n {0,3}(=+|-+) *(?:\n+|$)/,xe=h(me).replace(/bull/g,ee).replace(/blockCode/g,/(?: {4}| {0,3}\t)/).replace(/fences/g,/ {0,3}(?:`{3,}|~{3,})/).replace(/blockquote/g,/ {0,3}>/).replace(/heading/g,/ {0,3}#{1,6}(?:\s|$)/).replace(/hr/g,/ {0,3}(?:(?:-[\t ]*){3,}|(?:_[ \t]*){3,}|(?:\*[ \t]*){3,})(?:\n+|$)/).replace(/html/g,/ {0,3}<[^\n>]+>\n/).replace(/\|table/g,"").getRegex(),Qe=h(me).replace(/bull/g,ee).replace(/blockCode/g,/(?: {4}| {0,3}\t)/).replace(/fences/g,/ {0,3}(?:`{3,}|~{3,})/).replace(/blockquote/g,/ {0,3}>/).replace(/heading/g,/ {0,3}#{1,6}(?:\s|$)/).replace(/hr/g,/ {0,3}(?:(?:-[\t ]*){3,}|(?:_[ \t]*){3,}|(?:\*[ \t]*){3,})(?:\n+|$)/).replace(/html/g,/ {0,3}<[^\n>]+>\n/).replace(/table/g,/ {0,3}\|?(?:[:\- ]*\|)+[\:\- ]*\n/).getRegex(),te=/^([^\n]+(?:\n(?!hr|heading|lheading|blockquote|fences|list|html|table|[ \t]+\n)[^\n]+)*)/,je=/^[^\n]+/,ne=/(?!\s*\])(?:\\[\s\S]|[^\[\]\\])+/,Fe=h(/^ {0,3}\[(label)\]: *(?:\n[ \t]*)?([^<\s][^\s]*|<.*?>)(?:(?: +(?:\n[ \t]*)?| *\n[ \t]*)(title))? *(?:\n+|$)/).replace("label",ne).replace("title",/(?:"(?:\\"?|[^"\\])*"|'[^'\n]*(?:\n[^'\n]+)*\n?'|\([^()]*\))/).getRegex(),Ue=h(/^(bull)([ \t][^\n]*?)?(?:\n|$)/).replace(/bull/g,ee).getRegex(),j="address|article|aside|base|basefont|blockquote|body|caption|center|col|colgroup|dd|details|dialog|dir|div|dl|dt|fieldset|figcaption|figure|footer|form|frame|frameset|h[1-6]|head|header|hr|html|iframe|legend|li|link|main|menu|menuitem|meta|nav|noframes|ol|optgroup|option|p|param|search|section|summary|table|tbody|td|tfoot|th|thead|title|tr|track|ul",re=/<!--(?:-?>|[\s\S]*?(?:-->|$))/,Ke=h("^ {0,3}(?:<(script|pre|style|textarea)[\\s>][\\s\\S]*?(?:</\\1>[^\\n]*\\n*|$)|comment[^\\n]*(\\n+|$)|<\\?[\\s\\S]*?(?:\\?>[^\\n]*\\n*|$)|<![A-Z][\\s\\S]*?(?:>[^\\n]*\\n*|$)|<!\\[CDATA\\[[\\s\\S]*?(?:\\]\\]>[^\\n]*\\n*|$)|</?(tag)(?: +|\\n|/?>)[\\s\\S]*?(?:(?:\\n[ 	]*)+\\n|$)|<(?!(?:script|pre|style|textarea)(?![a-z0-9-]))([a-z][a-z0-9-]*)(?:attribute)*? */?>(?=[ \\t]*(?:\\n|$))[\\s\\S]*?(?:(?:\\n[ 	]*)+\\n|$)|</[a-z][a-z0-9-]*\\s*>(?=[ \\t]*(?:\\n|$))[\\s\\S]*?(?:(?:\\n[ 	]*)+\\n|$))","i").replace("comment",re).replace("tag",j).replace("attribute",/ +[a-zA-Z:_][\w.:-]*(?: *= *"[^"\n]*"| *= *'[^'\n]*'| *= *[^\s"'=<>`]+)?/).getRegex(),be=a=>h(te).replace("hr",Q).replace("heading"," {0,3}#{1,6}(?:\\s|$)").replace("|lheading","").replace("|table","").replace("blockquote"," {0,3}>").replace("fences"," {0,3}(?:`{3,}(?=[^`\\n]*(?:\\n|$))|~~~)[^\\n]*(?:\\n|$)").replace("list",a).replace("html"," {0,3}(?:</?(?:tag)(?: +|\\n|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\s>]|$)|!--)|<\\?|<![A-Za-z]|<!\\[CDATA\\[)").replace("tag",j).getRegex(),Xe=be(/ {0,3}(?:[*+-]|1[.)])[ \t]+[^ \t\n]/),We=be(/ {0,3}(?:[*+-]|\d{1,9}[.)])(?:[ \t]|\n|$)/),Ve=h(/^( {0,3}> ?(paragraph|[^\n]*)(?:\n|$))+/).replace("paragraph",We).getRegex(),se={blockquote:Ve,code:He,def:Fe,fences:Ge,heading:Ne,hr:Q,html:Ke,lheading:xe,list:Ue,newline:ve,paragraph:Xe,table:C,text:je},ke=h("^ *([^\\n ].*)\\n {0,3}((?:\\| *)?:?-+:? *(?:\\| *:?-+:? *)*(?:\\| *)?)(?:\\n((?:(?! *\\n|hr|heading|blockquote|code|fences|list|html).*(?:\\n|$))*)\\n*|$)").replace("hr",Q).replace("heading"," {0,3}#{1,6}(?:\\s|$)").replace("blockquote"," {0,3}>").replace("code","(?: {4}| {0,3}	)[^\\n]").replace("fences"," {0,3}(?:`{3,}(?=[^`\\n]*(?:\\n|$))|~~~)[^\\n]*(?:\\n|$)").replace("list"," {0,3}(?:[*+-]|1[.)])[ \\t]").replace("html"," {0,3}(?:</?(?:tag)(?: +|\\n|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\s>]|$)|!--)|<\\?|<![A-Za-z]|<!\\[CDATA\\[)").replace("tag",j).getRegex(),Je={...se,lheading:Qe,table:ke,paragraph:h(te).replace("hr",Q).replace("heading"," {0,3}#{1,6}(?:\\s|$)").replace("|lheading","").replace("table",ke).replace("blockquote"," {0,3}>").replace("fences"," {0,3}(?:`{3,}(?=[^`\\n]*(?:\\n|$))|~~~)[^\\n]*(?:\\n|$)").replace("list"," {0,3}(?:[*+-]|1[.)])[ \\t]+[^ \\t\\n]").replace("html"," {0,3}(?:</?(?:tag)(?: +|\\n|/?>)|<(?:(?:script|pre|style|textarea)(?:[\\s>]|$)|!--)|<\\?|<![A-Za-z]|<!\\[CDATA\\[)").replace("tag",j).getRegex()},Ye={...se,html:h(`^ *(?:comment *(?:\\n|\\s*$)|<(tag)[\\s\\S]+?</\\1> *(?:\\n{2,}|\\s*$)|<tag(?:"[^"]*"|'[^']*'|\\s[^'"/>\\s]*)*?/?> *(?:\\n{2,}|\\s*$))`).replace("comment",re).replace(/tag/g,"(?!(?:a|em|strong|small|s|cite|q|dfn|abbr|data|time|code|var|samp|kbd|sub|sup|i|b|u|mark|ruby|rt|rp|bdi|bdo|span|br|wbr|ins|del|img)\\b)\\w+(?!:|[^\\w\\s@]*@)\\b").getRegex(),def:/^ *\[([^\]]+)\]: *<?([^\s>]+)>?(?: +(["(][^\n]+[")]))? *(?:\n+|$)/,heading:/^(#{1,6})(.*)(?:\n+|$)/,fences:C,lheading:/^(.+?)\n {0,3}(=+|-+) *(?:\n+|$)/,paragraph:h(te).replace("hr",Q).replace("heading",` *#{1,6} *[^
+]`).replace("lheading",xe).replace("|table","").replace("blockquote"," {0,3}>").replace("|fences","").replace("|list","").replace("|html","").replace("|tag","").getRegex()},et=/^\\([!"#$%&'()*+,\-./:;<=>?@\[\]\\^_`{|}~])/,tt=/^(`+)([^`]|[^`][\s\S]*?[^`])\1(?!`)/,Re=/^( {2,}|\\)\n(?!\s*$)[ \t]*/,nt=/^(`+|[^`])(?:(?= {2,}\n)|[\s\S]*?(?:(?=[\\<!\[`*_]|\b_|$)|[^ ](?= {2,}\n)))/,L=/[\p{P}\p{S}]/u,q=/[\s\p{P}\p{S}]/u,F=/[^\s\p{P}\p{S}]/u,rt=h(/^((?![*_])punctSpace)/,"u").replace(/punctSpace/g,q).getRegex(),st=/[\p{Pi}\p{Ps}"']/u,Te=/(?!~)[\p{P}\p{S}]/u,it=/(?!~)[\s\p{P}\p{S}]/u,ot=/(?:[^\s\p{P}\p{S}]|~)/u,at=h(/link|precode-code|html/,"g").replace("link",/\[(?:[^\[\]`]|(?<a>`+)[^`]+\k<a>(?!`))*?\]\((?:\\[\s\S]|[^\\\(\)]|\((?:\\[\s\S]|[^\\\(\)])*\))*\)/).replace("precode-",Ze?"(?<!`)()":"(^^|[^`])").replace("code",/(?<b>`+)[^`]+\k<b>(?!`)/).replace("html",/<(?! )[^<>]*?>/).getRegex(),Oe=/^(?:\*+(?:((?!\*)punct)|([^\s*]))?)|^_+(?:((?!_)punct)|([^\s_]))?/,lt=h(Oe,"u").replace(/punct/g,L).getRegex(),ut=h(Oe,"u").replace(/punct/g,Te).getRegex(),pt=/^(?:\*+(?:((?!\*)(?!openQuote)punct)|([^\s*]))?)|^_+(?:((?!_)(?!openQuote)punct)|([^\s_]))?/,ct=h(pt,"u").replace(/openQuote/g,st).replace(/punct/g,L).getRegex(),we="^[^_*]*?__[^_*]*?\\*[^_*]*?(?=__)|[^*]+(?=[^*])|(?!\\*)punct(\\*+)(?=[\\s]|$)|notPunctSpace(\\*+)(?!\\*)(?=punctSpace|$)|(?!\\*)punctSpace(\\*+)(?=notPunctSpace)|[\\s](\\*+)(?!\\*)(?=punct)|(?!\\*)punct(\\*+)(?!\\*)(?=punct)|notPunctSpace(\\*+)(?=notPunctSpace)",ht=h(we,"gu").replace(/notPunctSpace/g,F).replace(/punctSpace/g,q).replace(/punct/g,L).getRegex(),dt=h(we,"gu").replace(/notPunctSpace/g,ot).replace(/punctSpace/g,it).replace(/punct/g,Te).getRegex(),kt="^[^_*]*?__[^_*]*?\\*[^_*]*?(?=__)|[^*]+(?=[^*])|(?!\\*)punct(\\*+)(?=[\\s]|$)|notPunctSpace(\\*+)(?!\\*)(?=punctSpace|$)|(?!\\*)[\\s](\\*+)(?=notPunctSpace)|[\\s](\\*+)(?!\\*)(?=punct)|(?!\\*)punct(\\*+)(?!\\*)(?=punct)|(?:(?!\\*)punct|notPunctSpace)(\\*+)(?!\\*)(?=notPunctSpace)",gt=h(kt,"gu").replace(/notPunctSpace/g,F).replace(/punctSpace/g,q).replace(/punct/g,L).getRegex(),ft=h("^[^_*]*?\\*\\*[^_*]*?_[^_*]*?(?=\\*\\*)|[^_]+(?=[^_])|(?!_)punct(_+)(?=[\\s]|$)|notPunctSpace(_+)(?!_)(?=punctSpace|$)|(?!_)punctSpace(_+)(?=notPunctSpace)|[\\s](_+)(?!_)(?=punct)|(?!_)punct(_+)(?!_)(?=punct)","gu").replace(/notPunctSpace/g,F).replace(/punctSpace/g,q).replace(/punct/g,L).getRegex(),mt="^[^_*]*?\\*\\*[^_*]*?_[^_*]*?(?=\\*\\*)|[^_]+(?=[^_])|(?!_)punct(_+)(?=[\\s]|$)|notPunctSpace(_+)(?!_)(?=punctSpace|$)|(?!_)[\\s](_+)(?=notPunctSpace)|[\\s](_+)(?!_)(?=punct)|(?!_)punct(_+)(?!_)(?=punct)|(?:(?!_)punct|notPunctSpace)(_+)(?!_)(?=notPunctSpace)",xt=h(mt,"gu").replace(/notPunctSpace/g,F).replace(/punctSpace/g,q).replace(/punct/g,L).getRegex(),bt=h(/^~~?(?:((?!~)punct)|[^\s~])/,"u").replace(/punct/g,L).getRegex(),Rt="^[^~]+(?=[^~])|(?!~)punct(~~?)(?=[\\s]|$)|notPunctSpace(~~?)(?!~)(?=punctSpace|$)|(?!~)punctSpace(~~?)(?=notPunctSpace)|[\\s](~~?)(?!~)(?=punct)|(?!~)punct(~~?)(?!~)(?=punct)|notPunctSpace(~~?)(?=notPunctSpace)",Tt=h(Rt,"gu").replace(/notPunctSpace/g,F).replace(/punctSpace/g,q).replace(/punct/g,L).getRegex(),Ot=h(/\\(punct)/,"gu").replace(/punct/g,L).getRegex(),wt=h(/(`+)(?:[^`]|[^`][\s\S]*?[^`])\1(?!`)|`+|\\(punct)/,"gu").replace(/punct/g,L).getRegex(),Pt=h(/^<(scheme:[^\s\x00-\x1f<>]*|email)>/).replace("scheme",/[a-zA-Z][a-zA-Z0-9+.-]{1,31}/).replace("email",/[a-zA-Z0-9.!#$%&'*+/=?^_`{|}~-]+(@)[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+(?![-_])/).getRegex(),yt=h(re).replace("(?:-->|$)","-->").getRegex(),St=h("^comment|^</[a-zA-Z][a-zA-Z0-9-]*\\s*>|^<[a-zA-Z][a-zA-Z0-9-]*(?:attribute)*?\\s*/?>|^<\\?[\\s\\S]*?\\?>|^<![a-zA-Z]+\\s[\\s\\S]*?>|^<!\\[CDATA\\[[\\s\\S]*?\\]\\]>").replace("comment",yt).replace("attribute",/\s+[a-zA-Z:_][\w.:-]*(?:\s*=\s*"[^"]*"|\s*=\s*'[^']*'|\s*=\s*[^\s"'=<>`]+)?/).getRegex(),Pe=/\[(?:\\[\s\S]|[^\[\]\\])*\]/,K=h(/(?:\[(?:brackets|\\[\s\S]|[^\[\]\\])*\]|\\[\s\S]|`+(?!`)[^`]*?`+(?!`)|``+(?=\])|[^\[\]\\`])*?/).replace("brackets",Pe).getRegex(),_t=h(/^!?\[(label)\]\([ \t\n]*(href)(?:(?:[ \t]+(?:\n[ \t]*)?|\n[ \t]*)(title))?[ \t\n]*\)/).replace("label",K).replace("href",/<(?:\\.|[^\n<>\\])+>|[^ \t\n\x00-\x1f]+|(?=\))/).replace("title",/"(?:\\"?|[^"\\])*"|'(?:\\'?|[^'\\])*'|\((?:\\\)?|[^)\\])*\)/).getRegex(),$t=h(/^!?\[(label)\]\[(ref)\]/).replace("label",K).replace("ref",ne).getRegex(),Lt=h(/^!?\[(ref)\](?:\[\])?/).replace("ref",ne).getRegex(),ge=/(?!\s*\])(?:\\[\s\S]|[^\[\]\\]){1,999}/,At=h(/(?:[^\[\]\\`]*(?:\[(?:brackets|\\[\s\S]|[^\[\]\\])*\]|\\[\s\S]|`+(?!`)[^`]*?`+(?!`)|``+(?=\]))){0,999}?[^\[\]\\`]*?/).replace("brackets",Pe).getRegex(),zt=h("reflink|nolink(?!\\()","g").replace("reflink",h(/^!?\[(label)\]\[(ref)\]/).replace("label",At).replace("ref",ge).getRegex()).replace("nolink",h(/^!?\[(ref)\](?:\[\])?/).replace("ref",ge).getRegex()).getRegex(),fe=/[hH][tT][tT][pP][sS]?|[fF][tT][pP]/,Et=/[A-Za-z0-9._+-]+@[a-zA-Z0-9-_]+(?:\.[a-zA-Z0-9-_]*[a-zA-Z0-9])+(?![\w-])/,Mt=h(/(?:mailto:email|xmpp:email(?:\/[A-Za-z0-9@.]+)?)/).replace(/email/g,Et).getRegex(),ie={_backpedal:C,anyPunctuation:Ot,anyPunctuationOutsideCode:wt,autolink:Pt,blockSkip:at,br:Re,code:tt,del:C,delLDelim:C,delRDelim:C,emStrongLDelim:lt,emStrongRDelimAst:ht,emStrongRDelimUnd:ft,escape:et,link:_t,nolink:Lt,punctuation:rt,reflink:$t,reflinkSearch:zt,tag:St,text:nt,url:C},Ct={...ie,emStrongLDelim:ct,emStrongRDelimAst:gt,emStrongRDelimUnd:xt,link:h(/^!?\[(label)\]\((.*?)\)/).replace("label",K).getRegex(),reflink:h(/^!?\[(label)\]\s*\[([^\]]*)\]/).replace("label",K).getRegex()},Y={...ie,emStrongRDelimAst:dt,emStrongLDelim:ut,delLDelim:bt,delRDelim:Tt,url:h(/^emailProtocol|^((?:protocol):\/\/|www\.)(?:[a-zA-Z0-9\-]+\.?)+[^\s<]*|^email/).replace("emailProtocol",Mt).replace("protocol",fe).replace("email",/[A-Za-z0-9._+-]+(@)[a-zA-Z0-9-_]+(?:\.[a-zA-Z0-9-_]*[a-zA-Z0-9])+(?![\w-])/).getRegex(),_backpedal:/(?:[^?!.,:;*_'"~()&]+|\([^)]*\)|&(?![a-zA-Z0-9]+;$)|[?!.,:;*_'"~)]+(?!$))+/,del:/^(~~?)(?=[^\s~])((?:\\[\s\S]|[^\\])*?(?:\\[\s\S]|[^\s~\\]))\1(?=[^~]|$)/,text:h(/^(?:[^a-zA-Z0-9](?=emailProtocol)|(`+|~+|[^`~])(?:(?=[`~])|(?= {2,}\n)|(?=[a-zA-Z0-9.!#$%&'*+\/=?_`{\|}~-]+@)|[\s\S]*?(?:(?=[\\<!\[`*~_]|\b_|protocol:\/\/|www\.|$)|[^ ](?= {2,}\n)|[^a-zA-Z0-9](?=emailProtocol)|[^a-zA-Z0-9.!#$%&'*+\/=?_`{\|}~-](?=[a-zA-Z0-9.!#$%&'*+\/=?_`{\|}~-]+@))))/).replace("protocol",fe).replace(/emailProtocol/g,/(?:mailto|xmpp):/).getRegex()},It={...Y,br:h(Re).replace("{2,}","*").getRegex(),text:h(Y.text).replace("\\b_","\\b_| {2,}\\n").replace(/\{2,\}/g,"*").getRegex()},U={normal:se,gfm:Je,pedantic:Ye},Z={normal:ie,gfm:Y,breaks:It,pedantic:Ct};var Bt={"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"},ye=a=>Bt[a];function P(a,e){if(e){if(x.escapeTest.test(a))return a.replace(x.escapeReplace,ye)}else if(x.escapeTestNoEncode.test(a))return a.replace(x.escapeReplaceNoEncode,ye);return a}function Se(a){return x.numericCharacterReference.test(a)?a.replace(x.numericCharacterReferenceOrAmpersand,(e,t,n)=>{if(t===void 0&&n===void 0)return"&amp;";let i=t===void 0?Number.parseInt(n,16):Number.parseInt(t,10);return i===0||i>1114111||i>=55296&&i<=57343?"\uFFFD":i===38?"&amp;":String.fromCodePoint(i)}):a}function oe(a){try{a=encodeURI(a).replace(x.percentDecode,"%")}catch{return null}return a}function ae(a,e){let t=a.replace(x.findPipe,(r,o,s)=>{let l=!1,u=o;for(;--u>=0&&s[u]==="\\";)l=!l;return l?"|":" |"}),n=t.split(x.splitPipe),i=0;if(n[0].trim()||n.shift(),n.length>0&&!n.at(-1)?.trim()&&n.pop(),e)if(n.length>e)n.splice(e);else for(;n.length<e;)n.push("");for(;i<n.length;i++)n[i]=n[i].trim().replace(x.slashPipe,"|");return n}function z(a,e,t){let n=a.length;if(n===0)return"";let i=0;for(;i<n;){let r=a.charAt(n-i-1);if(r===e&&!t)i++;else if(r!==e&&t)i++;else break}return a.slice(0,n-i)}function le(a){let e=a.split(`
+`),t=e.length-1;for(;t>=0&&x.blankLine.test(e[t]);)t--;return e.length-t<=2?a:e.slice(0,t+1).join(`
+`)}function v(a){return a.trim().toLowerCase().toUpperCase().toLowerCase()}function ue(a,e){if(a.indexOf(e[0])===-1&&a.indexOf(e[1])===-1)return-1;let t=0;for(let n=0;n<a.length;n++)if(a[n]==="\\")n++;else if(a[n]===e[0])t++;else if(a[n]===e[1]&&(t--,t<0))return n;return t>0?-2:-1}function X(a,e=0){let t=e,n="";for(let i of a)if(i==="	"){let r=4-t%4;n+=" ".repeat(r),t+=r}else n+=i,t++;return n}function _e(a,e,t,n,i){let r=e.href,o=e.title||null,s=a[1].replace(i.other.outputLinkReplace,"$1"),l=a[0].charAt(0)==="!",u=n.state.inLink,c=n.state.linkEmitted,p=n.state.inRawBlock;n.state.inLink=!0,n.state.linkEmitted=!1;let d=n.inlineTokens(s),f=n.state.linkEmitted;if(n.state.linkEmitted=c,n.state.inLink=u,!l){if(f){n.state.inRawBlock=p;return}n.state.linkEmitted=!0}return{type:l?"image":"link",raw:t,href:r,title:o,text:s,tokens:d}}function Dt(a,e,t){let n=a.match(t.other.indentCodeCompensation);if(n===null)return e;let i=n[1];return e.split(`
+`).map(r=>{let o=r.match(t.other.beginningSpace);if(o===null)return r;let[s]=o;return r.slice(Math.min(s.length,i.length))}).join(`
+`)}function $e(a,e,t,n){if(!e.includes("<"))return!1;for(let i=0;i<e.length;i++){if(e[i]==="\\"){i++;continue}if(e[i]==="`"){let s=n.inline.code.exec(e.slice(i));if(s){i+=s[0].length-1;continue}}if(e[i]!=="<")continue;let r=a.slice(t+i),o=n.inline.tag.exec(r)||n.inline.autolink.exec(r);if(o){if(o[0].length>e.length-i)return!0;i+=o[0].length-1}}return!1}var S=class{options;rules;lexer;constructor(e){this.options=e||w}space(e){let t=this.rules.block.newline.exec(e);if(t&&t[0].length>0)return{type:"space",raw:t[0]}}code(e){let t=this.rules.block.code.exec(e);if(t){let n=this.options.pedantic?t[0]:le(t[0]),i=n.replace(this.rules.other.codeRemoveIndent,"");return{type:"code",raw:n,codeBlockStyle:"indented",text:i}}}fences(e){let t=this.rules.block.fences.exec(e);if(t){let n=t[0],i=Dt(n,t[3]||"",this.rules);return{type:"code",raw:n,lang:t[2]?t[2].trim().replace(this.rules.inline.anyPunctuation,"$1"):t[2],text:i}}}heading(e){let t=this.rules.block.heading.exec(e);if(t){let n=t[2].trim();if(this.rules.other.endingHash.test(n)){let i=z(n,"#");(this.options.pedantic||!i||this.rules.other.endingSpaceTabChar.test(i))&&(n=i.trim())}return{type:"heading",raw:z(t[0],`
+`),depth:t[1].length,text:n,tokens:this.lexer.inline(n)}}}hr(e){let t=this.rules.block.hr.exec(e);if(t)return{type:"hr",raw:z(t[0],`
+`)}}blockquote(e){let t=this.rules.block.blockquote.exec(e);if(t){let n=z(t[0],`
+`).split(`
+`),i="",r="",o=[];for(;n.length>0;){let s=!1,l=[],u;for(u=0;u<n.length;u++)if(this.rules.other.blockquoteStart.test(n[u]))l.push(n[u]),s=!0;else if(!s)l.push(n[u]);else break;n=n.slice(u);let c=l.join(`
+`),p=c.replace(this.rules.other.blockquoteSetextReplace,`
+    $1`).replace(this.rules.other.blockquoteSetextReplace2,"");i=i?`${i}
+${c}`:c,r=r?`${r}
+${p}`:p;let d=this.lexer.state.top;if(this.lexer.state.top=!0,this.lexer.blockTokens(p,o,!0),this.lexer.state.top=d,n.length===0)break;let f=o.at(-1);if(f?.type==="code"||f?.type==="heading"||f?.type==="hr"||f?.type==="html")break;if(f?.type==="blockquote"){let k=f,y=n.join(`
+`),R=k.raw+`
+`+y.replace(this.rules.other.blockquoteSetextReplace2,""),m=this.blockquote(R);o[o.length-1]=m;let E=R.substring(m.raw.length).replace(/^\n/,""),b=E?E.split(`
+`).length:0,G=b?n.slice(0,-b):n;G.length>0&&(i=`${i}
+${G.join(`
+`)}`),r=r.substring(0,r.length-k.text.length)+m.text;break}else if(f?.type==="list"){let k=f,y=k.raw+`
+`+n.join(`
+`),R=this.list(y);o[o.length-1]=R,i=i.substring(0,i.length-f.raw.length)+R.raw,r=r.substring(0,r.length-k.raw.length)+R.raw,n=y.substring(o.at(-1).raw.length).split(`
+`);continue}}return{type:"blockquote",raw:i,tokens:o,text:r}}}list(e){let t=this.rules.block.list.exec(e);if(t){let n=e,i=()=>n.length-e.length,r=t[1].trim(),o=r.length>1,s={type:"list",raw:"",ordered:o,start:o?+r.slice(0,-1):"",loose:!1,items:[]};r=o?`\\d{1,9}\\${r.slice(-1)}`:`\\${r}`,this.options.pedantic&&(r=o?r:"[*+-]");let l=this.rules.other.listItemRegex(r),u=!1;for(;e;){let p=!1,d="";if(!(t=l.exec(e))||this.rules.block.hr.test(e))break;let f=i();e=e.substring(t[0].length);let k=t[2].split(`
+`,1)[0],y=t[1].length,R=this.options.pedantic?X(k,y):k.replace(this.rules.other.leadingSpaceTab,W=>X(W,y)),m=e.split(`
+`,1)[0],E=!R.trim(),b=0;if(this.options.pedantic?(b=2,d=R.trimStart()):E?b=y+1:(b=R.search(this.rules.other.nonSpaceChar),b=b>4?1:b,d=R.slice(b),b+=y),E&&this.rules.other.blankLine.test(m)&&(e=e.substring(m.length+1),p=!0),!p){let W=this.rules.other.nextBulletRegex(b),pe=this.rules.other.hrRegex(b),ce=this.rules.other.fencesBeginRegex(b),he=this.rules.other.headingBeginRegex(b),Ae=this.rules.other.htmlBeginRegex(b),ze=this.rules.other.blockquoteBeginRegex(b);for(;e;){let de=e.split(`
+`,1)[0],N;if(m=de,this.options.pedantic?(m=m.replace(this.rules.other.listReplaceNesting,"  "),N=m):N=m.replace(this.rules.other.leadingSpaceTab,Ee=>X(Ee)),ce.test(m)||he.test(m)||Ae.test(m)||ze.test(m)||W.test(m)||pe.test(m))break;if(N.search(this.rules.other.nonSpaceChar)>=b||!m.trim())d+=`
+`+N.slice(b);else{if(E||R.replace(this.rules.other.tabCharGlobal,"    ").search(this.rules.other.nonSpaceChar)>=4||ce.test(R)||he.test(R)||pe.test(R))break;d+=`
+`+m}E=!m.trim(),e=e.substring(de.length+1),R=N.slice(b)}}let G=n.slice(f,i());s.loose||(u?s.loose=!0:this.rules.other.doubleBlankLine.test(G)&&(u=!0)),s.items.push({type:"list_item",raw:G,task:!!this.options.gfm&&this.rules.other.listIsTask.test(d),loose:!1,text:d,tokens:[]})}let c=s.items.at(-1);if(c)c.raw=c.raw.trimEnd(),c.text=c.text.trimEnd();else return;s.raw=n.slice(0,i()).trimEnd();for(let p of s.items)if(this.lexer.state.top=!1,p.tokens=this.lexer.blockTokens(p.text,[]),!s.loose){let d=p.tokens.filter(k=>k.type==="space"),f=d.length>0&&d.some(k=>this.rules.other.anyLine.test(k.raw));s.loose=f}for(let p of s.items){let d=p.tokens[0];if(p.task&&(d?.type==="text"||d?.type==="paragraph")){p.text=p.text.replace(this.rules.other.listReplaceTask,""),d.raw=d.raw.replace(this.rules.other.listReplaceTask,""),d.text=d.text.replace(this.rules.other.listReplaceTask,"");for(let k=this.lexer.inlineQueue.length-1;k>=0;k--)if(this.rules.other.listIsTask.test(this.lexer.inlineQueue[k].src)){this.lexer.inlineQueue[k].src=this.lexer.inlineQueue[k].src.replace(this.rules.other.listReplaceTask,"");break}let f=this.rules.other.listTaskCheckbox.exec(p.raw);if(f){let k={type:"checkbox",raw:f[0]+" ",checked:f[0]!=="[ ]"};p.checked=k.checked,s.loose?p.tokens[0]&&["paragraph","text"].includes(p.tokens[0].type)&&"tokens"in p.tokens[0]&&p.tokens[0].tokens?(p.tokens[0].raw=k.raw+p.tokens[0].raw,p.tokens[0].text=k.raw+p.tokens[0].text,p.tokens[0].tokens.unshift(k)):p.tokens.unshift({type:"paragraph",raw:k.raw,text:k.raw,tokens:[k]}):p.tokens.unshift(k)}}else p.task&&(p.task=!1)}if(s.loose)for(let p of s.items){p.loose=!0;for(let d of p.tokens)d.type==="text"&&(d.type="paragraph")}return s}}html(e){let t=this.rules.block.html.exec(e);if(t){let n=le(t[0]);return{type:"html",block:!0,raw:n,pre:t[1]==="pre"||t[1]==="script"||t[1]==="style",text:n}}}def(e){let t=this.rules.block.def.exec(e);if(t){if(!this.rules.other.startAngleBracket.test(t[2])&&ue(t[2],"()")!==-1)return;let n=v(t[1]).replace(this.rules.other.multipleSpaceGlobal," "),i=t[2]?t[2].replace(this.rules.other.hrefBrackets,"$1").replace(this.rules.inline.anyPunctuation,"$1"):"",r=t[3]?t[3].substring(1,t[3].length-1).replace(this.rules.inline.anyPunctuation,"$1"):t[3];return{type:"def",tag:n,raw:z(t[0],`
+`),href:i,title:r}}}table(e){let t=this.rules.block.table.exec(e);if(!t||!this.rules.other.tableDelimiter.test(t[2]))return;let n=ae(t[1]),i=t[2].replace(this.rules.other.tableAlignChars,"").split("|"),r=t[3]?.trim()?t[3].replace(this.rules.other.tableRowBlankLine,"").split(`
+`):[],o={type:"table",raw:z(t[0],`
+`),header:[],align:[],rows:[]};if(n.length===i.length){for(let s of i)this.rules.other.tableAlignRight.test(s)?o.align.push("right"):this.rules.other.tableAlignCenter.test(s)?o.align.push("center"):this.rules.other.tableAlignLeft.test(s)?o.align.push("left"):o.align.push(null);for(let s=0;s<n.length;s++)o.header.push({text:n[s],tokens:this.lexer.inline(n[s]),header:!0,align:o.align[s]});for(let s of r)o.rows.push(ae(s,o.header.length).map((l,u)=>({text:l,tokens:this.lexer.inline(l),header:!1,align:o.align[u]})));return o}}lheading(e){let t=this.rules.block.lheading.exec(e);if(t){let n=t[1].trim();return{type:"heading",raw:z(t[0],`
+`),depth:t[2].charAt(0)==="="?1:2,text:n,tokens:this.lexer.inline(n)}}}paragraph(e){let t=this.rules.block.paragraph.exec(e);if(t){let n=t[1].charAt(t[1].length-1)===`
+`?t[1].slice(0,-1):t[1];return{type:"paragraph",raw:t[0],text:n,tokens:this.lexer.inline(n)}}}text(e){let t=this.rules.block.text.exec(e);if(t)return{type:"text",raw:t[0],text:t[0],tokens:this.lexer.inline(t[0])}}escape(e){let t=this.rules.inline.escape.exec(e);if(t)return{type:"escape",raw:t[0],text:t[1]}}tag(e){let t=this.rules.inline.tag.exec(e);if(t)return!this.lexer.state.inLink&&this.rules.other.startATag.test(t[0])?this.lexer.state.inLink=!0:this.lexer.state.inLink&&this.rules.other.endATag.test(t[0])&&(this.lexer.state.inLink=!1),!this.lexer.state.inRawBlock&&this.rules.other.startPreScriptTag.test(t[0])?this.lexer.state.inRawBlock=!0:this.lexer.state.inRawBlock&&this.rules.other.endPreScriptTag.test(t[0])&&(this.lexer.state.inRawBlock=!1),{type:"html",raw:t[0],inLink:this.lexer.state.inLink,inRawBlock:this.lexer.state.inRawBlock,block:!1,text:t[0]}}link(e){if(this.lexer.state.linkParenPossible===!1)return;let t=this.rules.inline.link.exec(e);if(t){let n=t[0].charAt(0)==="!"?2:1;if(!this.options.pedantic&&$e(e,t[1],n,this.rules))return;let i=t[2].trim();if(!this.options.pedantic&&this.rules.other.startAngleBracket.test(i)){if(!this.rules.other.endAngleBracket.test(i))return;let s=z(i.slice(0,-1),"\\");if((i.length-s.length)%2===0)return}else{let s=ue(t[2],"()");if(s===-2)return;if(s>-1){let u=(t[0].indexOf("!")===0?5:4)+t[1].length+s;t[2]=t[2].substring(0,s),t[0]=t[0].substring(0,u).trim(),t[3]=""}}let r=t[2],o="";if(this.options.pedantic){let s=this.rules.other.pedanticHrefTitle.exec(r);s&&(r=s[1],o=s[3])}else o=t[3]?t[3].slice(1,-1):"";return r=r.trim(),this.rules.other.startAngleBracket.test(r)&&(this.options.pedantic&&!this.rules.other.endAngleBracket.test(i)?r=r.slice(1):r=r.slice(1,-1)),_e(t,{href:r&&r.replace(this.rules.inline.anyPunctuation,"$1"),title:o&&o.replace(this.rules.inline.anyPunctuation,"$1")},t[0],this.lexer,this.rules)}}reflink(e,t){let n;if((n=this.rules.inline.reflink.exec(e))||(n=this.rules.inline.nolink.exec(e))){let i=n[0].charAt(0)==="!"?2:1;if(!this.options.pedantic&&$e(e,n[1],i,this.rules))return;let r=(n[2]||n[1]).replace(this.rules.other.multipleSpaceGlobal," "),o=t[v(r)];if(!o){let s=n[0].charAt(0);return{type:"text",raw:s,text:s}}return _e(n,o,n[0],this.lexer,this.rules)}}emStrong(e,t,n=""){let i=this.rules.inline.emStrongLDelim.exec(e);if(!i||!i[1]&&!i[2]&&!i[3]&&!i[4]||i[4]&&n.match(this.rules.other.unicodeAlphaNumeric))return;if(!(i[1]||i[3]||"")||!n||this.rules.inline.punctuation.exec(n)){let o=[...i[0]].length-1,s,l,u=o,c=0,p=i[0][0],d=n===p,f=p==="*"?this.rules.inline.emStrongRDelimAst:this.rules.inline.emStrongRDelimUnd;for(f.lastIndex=0,t=t.slice(-1*e.length+o);(i=f.exec(t))!==null;){if(s=i[1]||i[2]||i[3]||i[4]||i[5]||i[6],!s)continue;if(l=[...s].length,i[3]||i[4]){u+=l;continue}else if(i[5]||i[6]){if(o%3&&!((o+l)%3)){c+=l;continue}if(d)break}if(u-=l,u>0)continue;l=Math.min(l,l+u+c);let k=[...i[0]][0].length,y=e.slice(0,o+i.index+k+l);if(Math.min(o,l)%2){let m=y.slice(1,-1);return{type:"em",raw:y,text:m,tokens:this.lexer.inlineTokens(m)}}let R=y.slice(2,-2);return{type:"strong",raw:y,text:R,tokens:this.lexer.inlineTokens(R)}}}}codespan(e){let t=this.rules.inline.code.exec(e);if(t){let n=t[2].replace(this.rules.other.newLineCharGlobal," "),i=this.rules.other.nonSpaceChar.test(n),r=this.rules.other.startingSpaceChar.test(n)&&this.rules.other.endingSpaceChar.test(n);return i&&r&&(n=n.substring(1,n.length-1)),{type:"codespan",raw:t[0],text:n}}}br(e){let t=this.rules.inline.br.exec(e);if(t)return{type:"br",raw:t[0]}}del(e,t,n=""){let i=this.rules.inline.delLDelim.exec(e);if(!i)return;if(!(i[1]||"")||!n||this.rules.inline.punctuation.exec(n)){let o=[...i[0]].length-1,s,l,u=o,c=this.rules.inline.delRDelim;for(c.lastIndex=0,t=t.slice(-1*e.length+o);(i=c.exec(t))!==null;){if(s=i[1]||i[2]||i[3]||i[4]||i[5]||i[6],!s||(l=[...s].length,l!==o))continue;if(i[3]||i[4]){u+=l;continue}if(u-=l,u>0)continue;l=Math.min(l,l+u);let p=[...i[0]][0].length,d=e.slice(0,o+i.index+p+l),f=d.slice(o,-o);return{type:"del",raw:d,text:f,tokens:this.lexer.inlineTokens(f)}}}}autolink(e){let t=this.rules.inline.autolink.exec(e);if(t){let n,i;return t[2]==="@"?(n=t[1],i="mailto:"+n):(n=t[1],i=n),{type:"link",raw:t[0],text:n,href:i,autolink:!0,tokens:[{type:"text",raw:n,text:n}]}}}url(e){let t;if(t=this.rules.inline.url.exec(e)){let n,i;if(t[2]==="@")n=t[0],i="mailto:"+n;else{let r;do r=t[0],t[0]=this.rules.inline._backpedal.exec(t[0])?.[0]??"";while(r!==t[0]);n=t[0],t[1]==="www."?i="http://"+t[0]:i=t[0]}return{type:"link",raw:t[0],text:n,href:i,autolink:!0,tokens:[{type:"text",raw:n,text:n}]}}}inlineText(e){let t=this.rules.inline.text.exec(e);if(t){let n=this.lexer.state.inRawBlock;return{type:"text",raw:t[0],text:n?t[0]:Se(t[0]),escaped:n}}}};var T=class a{tokens;options;state;inlineQueue;tokenizer;constructor(e){this.tokens=[],this.tokens.links=Object.create(null),this.options=e||w,this.options.tokenizer=this.options.tokenizer||new S,this.tokenizer=this.options.tokenizer,this.tokenizer.options=this.options,this.tokenizer.lexer=this,this.inlineQueue=[],this.state={inLink:!1,inRawBlock:!1,linkEmitted:!1,linkParenPossible:!0,top:!0};let t={other:x,block:U.normal,inline:Z.normal};this.options.pedantic?(t.block=U.pedantic,t.inline=Z.pedantic):this.options.gfm&&(t.block=U.gfm,this.options.breaks?t.inline=Z.breaks:t.inline=Z.gfm),this.tokenizer.rules=t}static get rules(){return{block:U,inline:Z}}static lex(e,t){return new a(t).lex(e)}static lexInline(e,t){return new a(t).inlineTokens(e)}lex(e){e=e.replace(x.carriageReturn,`
+`),this.blockTokens(e,this.tokens);for(let t=0;t<this.inlineQueue.length;t++){let n=this.inlineQueue[t];this.inlineTokens(n.src,n.tokens)}return this.inlineQueue=[],this.tokens}blockTokens(e,t=[],n=!1){this.tokenizer.lexer=this,this.options.pedantic&&(e=e.replace(x.tabCharGlobal,"    ").replace(x.spaceLine,""));let i=1/0;for(;e;){if(e.length<i)i=e.length;else{this.infiniteLoopError(e.charCodeAt(0));break}let r;if(this.options.extensions?.block?.some(s=>(r=s.call({lexer:this},e,t))?(e=e.substring(r.raw.length),t.push(r),!0):!1))continue;if(r=this.tokenizer.space(e)){e=e.substring(r.raw.length);let s=t.at(-1);r.raw.length===1&&s!==void 0?s.raw+=`
+`:t.push(r);continue}if(r=this.tokenizer.code(e)){e=e.substring(r.raw.length);let s=t.at(-1);s?.type==="paragraph"||s?.type==="text"?(s.raw+=(s.raw.endsWith(`
+`)?"":`
+`)+r.raw,s.text+=`
+`+r.text,this.inlineQueue.at(-1).src=s.text):t.push(r);continue}if(r=this.tokenizer.fences(e)){e=e.substring(r.raw.length),t.push(r);continue}if(r=this.tokenizer.heading(e)){e=e.substring(r.raw.length),t.push(r);continue}if(r=this.tokenizer.hr(e)){e=e.substring(r.raw.length),t.push(r);continue}if(r=this.tokenizer.blockquote(e)){e=e.substring(r.raw.length),t.push(r);continue}if(r=this.tokenizer.list(e)){e=e.substring(r.raw.length),t.push(r);continue}if(r=this.tokenizer.html(e)){e=e.substring(r.raw.length),t.push(r);continue}if(r=this.tokenizer.def(e)){e=e.substring(r.raw.length);let s=t.at(-1);s?.type==="paragraph"||s?.type==="text"?(s.raw+=(s.raw.endsWith(`
+`)?"":`
+`)+r.raw,s.text+=`
+`+r.raw,this.inlineQueue.at(-1).src=s.text):this.tokens.links[r.tag]||(this.tokens.links[r.tag]={href:r.href,title:r.title},t.push(r));continue}if(r=this.tokenizer.table(e)){e=e.substring(r.raw.length),t.push(r);continue}if(r=this.tokenizer.lheading(e)){e=e.substring(r.raw.length),t.push(r);continue}let o=e;if(this.options.extensions?.startBlock){let s=1/0,l=e.slice(1),u;this.options.extensions.startBlock.forEach(c=>{u=c.call({lexer:this},l),typeof u=="number"&&u>=0&&(s=Math.min(s,u))}),s<1/0&&s>=0&&(o=e.substring(0,s+1))}if(this.state.top&&(r=this.tokenizer.paragraph(o))){let s=t.at(-1);n&&s?.type==="paragraph"?(s.raw+=(s.raw.endsWith(`
+`)?"":`
+`)+r.raw,s.text+=`
+`+r.text,this.inlineQueue.pop(),this.inlineQueue.at(-1).src=s.text):t.push(r),n=o.length!==e.length,e=e.substring(r.raw.length);continue}if(r=this.tokenizer.text(e)){e=e.substring(r.raw.length);let s=t.at(-1);s?.type==="text"?(s.raw+=(s.raw.endsWith(`
+`)?"":`
+`)+r.raw,s.text+=`
+`+r.text,this.inlineQueue.pop(),this.inlineQueue.at(-1).src=s.text):t.push(r);continue}if(e){this.infiniteLoopError(e.charCodeAt(0));break}}return this.state.top=!0,t}inline(e,t=[]){return this.inlineQueue.push({src:e,tokens:t}),t}linkInText(e){if(!e.includes("["))return!1;let t=this.tokenizer.rules.inline.link;for(let n of e.matchAll(this.tokenizer.rules.inline.blockSkip))if(t.test(n[0])&&e.charAt(n.index-1)!=="!")return!0;for(let n of e.matchAll(this.tokenizer.rules.inline.reflinkSearch)){let i=n[0],r=i.lastIndexOf("[");if(!(i.charAt(0)==="!"||!Object.hasOwn(this.tokens.links,v(i.slice(r+1,-1))))&&!(r>1&&this.linkInText(i.slice(1,r-1))))return!0}return!1}inlineTokens(e,t=[]){this.tokenizer.lexer=this;let n=this.state.linkParenPossible;this.state.linkParenPossible=n&&e.includes(")");try{return this.#e(e,t)}finally{this.state.linkParenPossible=n}}#e(e,t){let n=e;if(this.tokens.links&&e.includes("[")){let s=this.tokenizer.rules.inline.reflinkSearch,l=u=>{let c=u.lastIndexOf("[");if(!Object.hasOwn(this.tokens.links,v(u.slice(c+1,-1))))return u;if(c>1&&u.charAt(0)!=="!"){let p=u.slice(1,c-1);if(this.linkInText(p))return"["+p.replace(s,l)+"]["+"a".repeat(u.length-c-2)+"]"}return"["+"a".repeat(u.length-2)+"]"};n=n.replace(s,l)}n=n.replace(this.tokenizer.rules.inline.anyPunctuationOutsideCode,(s,l,u)=>u?"+".repeat(s.length):l?l+s.slice(l.length,-l.length).replace(/`/g,"+")+l:s),n=n.replace(this.tokenizer.rules.inline.blockSkip,(s,l,u)=>{let c=u?u.length:0;return s.slice(0,c)+"["+"a".repeat(s.length-c-2)+"]"}),n=this.options.hooks?.emStrongMask?.call({lexer:this},n)??n;let i=!1,r="",o=1/0;for(;e;){if(e.length<o)o=e.length;else{this.infiniteLoopError(e.charCodeAt(0));break}i||(r=""),i=!1;let s;if(this.options.extensions?.inline?.some(u=>(s=u.call({lexer:this},e,t))?(e=e.substring(s.raw.length),t.push(s),!0):!1))continue;if(s=this.tokenizer.escape(e)){e=e.substring(s.raw.length),t.push(s);continue}if(s=this.tokenizer.tag(e)){e=e.substring(s.raw.length),t.push(s);continue}if(s=this.tokenizer.link(e)){e=e.substring(s.raw.length),t.push(s);continue}if(s=this.tokenizer.reflink(e,this.tokens.links)){e=e.substring(s.raw.length);let u=t.at(-1);s.type==="text"&&u?.type==="text"?(u.raw+=s.raw,u.text+=s.text):t.push(s);continue}if(s=this.tokenizer.emStrong(e,n,r)){e=e.substring(s.raw.length),t.push(s);continue}if(s=this.tokenizer.codespan(e)){e=e.substring(s.raw.length),t.push(s);continue}if(s=this.tokenizer.br(e)){e=e.substring(s.raw.length),t.push(s);continue}if(s=this.tokenizer.del(e,n,r)){e=e.substring(s.raw.length),t.push(s);continue}if(s=this.tokenizer.autolink(e)){e=e.substring(s.raw.length),t.push(s);continue}if(!this.state.inLink&&(s=this.tokenizer.url(e))){e=e.substring(s.raw.length),t.push(s);continue}let l=e;if(this.options.extensions?.startInline){let u=1/0,c=e.slice(1),p;this.options.extensions.startInline.forEach(d=>{p=d.call({lexer:this},c),typeof p=="number"&&p>=0&&(u=Math.min(u,p))}),u<1/0&&u>=0&&(l=e.substring(0,u+1))}if(s=this.tokenizer.inlineText(l)){e=e.substring(s.raw.length),s.raw.slice(-1)!=="_"&&(r=s.raw.slice(-1)),i=!0;let u=t.at(-1);u?.type==="text"?(u.raw+=s.raw,u.text+=s.text):t.push(s);continue}if(e){this.infiniteLoopError(e.charCodeAt(0));break}}return t}infiniteLoopError(e){let t="Infinite loop on byte: "+e;if(this.options.silent)console.error(t);else throw new Error(t)}};var _=class{options;parser;constructor(e){this.options=e||w}space(e){return""}code({text:e,lang:t,escaped:n}){let i=(t||"").match(x.notSpaceStart)?.[0],r=e?e.replace(x.endingNewline,"")+`
+`:"";return i?'<pre><code class="language-'+P(i)+'">'+(n?r:P(r,!0))+`</code></pre>
+`:"<pre><code>"+(n?r:P(r,!0))+`</code></pre>
+`}blockquote({tokens:e}){return`<blockquote>
+${this.parser.parse(e)}</blockquote>
+`}html({text:e}){return e}def(e){return""}heading({tokens:e,depth:t}){return`<h${t}>${this.parser.parseInline(e)}</h${t}>
+`}hr(e){return`<hr>
+`}list(e){let t=e.ordered,n=e.start,i="";for(let s=0;s<e.items.length;s++){let l=e.items[s];i+=this.listitem(l)}let r=t?"ol":"ul",o=t&&n!==1?' start="'+n+'"':"";return"<"+r+o+`>
+`+i+"</"+r+`>
+`}listitem(e){return`<li>${this.parser.parse(e.tokens)}</li>
+`}checkbox({checked:e}){return"<input "+(e?'checked="" ':"")+'disabled="" type="checkbox"> '}paragraph({tokens:e}){return`<p>${this.parser.parseInline(e)}</p>
+`}table(e){let t="",n="";for(let r=0;r<e.header.length;r++)n+=this.tablecell(e.header[r]);t+=this.tablerow({text:n});let i="";for(let r=0;r<e.rows.length;r++){let o=e.rows[r];n="";for(let s=0;s<o.length;s++)n+=this.tablecell(o[s]);i+=this.tablerow({text:n})}return i&&(i=`<tbody>${i}</tbody>`),`<table>
+<thead>
+`+t+`</thead>
+`+i+`</table>
+`}tablerow({text:e}){return`<tr>
+${e}</tr>
+`}tablecell(e){let t=this.parser.parseInline(e.tokens),n=e.header?"th":"td";return(e.align?`<${n} align="${e.align}">`:`<${n}>`)+t+`</${n}>
+`}strong({tokens:e}){return`<strong>${this.parser.parseInline(e)}</strong>`}em({tokens:e}){return`<em>${this.parser.parseInline(e)}</em>`}codespan({text:e}){return`<code>${P(e,!0)}</code>`}br(e){return"<br>"}del({tokens:e}){return`<del>${this.parser.parseInline(e)}</del>`}link({href:e,title:t,text:n,tokens:i,autolink:r}){let o=r?P(n,!0):this.parser.parseInline(i),s=oe(e);if(s===null)return o;e=P(s,r);let l='<a href="'+e+'"';return t&&(l+=' title="'+P(t)+'"'),l+=">"+o+"</a>",l}image({href:e,title:t,text:n,tokens:i}){i&&(n=this.parser.parseInline(i,this.parser.textRenderer));let r=oe(e);if(r===null)return P(n);e=r;let o=`<img src="${P(e)}" alt="${P(n)}"`;return t&&(o+=` title="${P(t)}"`),o+=">",o}text(e){return"tokens"in e&&e.tokens?this.parser.parseInline(e.tokens):"escaped"in e&&e.escaped?e.text:P(e.text)}};var A=class{strong({text:e}){return e}em({text:e}){return e}codespan({text:e}){return e}del({text:e}){return e}html({text:e}){return e}text({text:e}){return e}link({text:e}){return""+e}image({text:e}){return""+e}br(){return""}checkbox({raw:e}){return e}};var O=class a{options;renderer;textRenderer;constructor(e){this.options=e||w,this.options.renderer=this.options.renderer||new _,this.renderer=this.options.renderer,this.renderer.options=this.options,this.renderer.parser=this,this.textRenderer=new A}static parse(e,t){return new a(t).parse(e)}static parseInline(e,t){return new a(t).parseInline(e)}parse(e){this.renderer.parser=this;let t="";for(let n=0;n<e.length;n++){let i=e[n];if(this.options.extensions?.renderers?.[i.type]){let o=i,s=this.options.extensions.renderers[o.type].call({parser:this},o);if(s!==!1||!["space","hr","heading","code","table","blockquote","list","checkbox","html","def","paragraph","text"].includes(o.type)){t+=s||"";continue}}let r=i;switch(r.type){case"space":{t+=this.renderer.space(r);break}case"hr":{t+=this.renderer.hr(r);break}case"heading":{t+=this.renderer.heading(r);break}case"code":{t+=this.renderer.code(r);break}case"table":{t+=this.renderer.table(r);break}case"blockquote":{t+=this.renderer.blockquote(r);break}case"list":{t+=this.renderer.list(r);break}case"checkbox":{t+=this.renderer.checkbox(r);break}case"html":{t+=this.renderer.html(r);break}case"def":{t+=this.renderer.def(r);break}case"paragraph":{t+=this.renderer.paragraph(r);break}case"text":{t+=this.renderer.text(r);break}default:{let o='Token with "'+r.type+'" type was not found.';if(this.options.silent)return console.error(o),"";throw new Error(o)}}}return t}parseInline(e,t=this.renderer){this.renderer.parser=this;let n="";for(let i=0;i<e.length;i++){let r=e[i];if(this.options.extensions?.renderers?.[r.type]){let s=this.options.extensions.renderers[r.type].call({parser:this},r);if(s!==!1||!["escape","html","link","image","checkbox","strong","em","codespan","br","del","text"].includes(r.type)){n+=s||"";continue}}let o=r;switch(o.type){case"escape":{n+=t.text(o);break}case"html":{n+=t.html(o);break}case"link":{n+=t.link(o);break}case"image":{n+=t.image(o);break}case"checkbox":{n+=t.checkbox(o);break}case"strong":{n+=t.strong(o);break}case"em":{n+=t.em(o);break}case"codespan":{n+=t.codespan(o);break}case"br":{n+=t.br(o);break}case"del":{n+=t.del(o);break}case"text":{n+=t.text(o);break}default:{let s='Token with "'+o.type+'" type was not found.';if(this.options.silent)return console.error(s),"";throw new Error(s)}}}return n}};var $=class{options;block;constructor(e){this.options=e||w}static passThroughHooks=new Set(["preprocess","postprocess","processAllTokens","emStrongMask"]);static passThroughHooksRespectAsync=new Set(["preprocess","postprocess","processAllTokens"]);preprocess(e){return e}postprocess(e){return e}processAllTokens(e){return e}emStrongMask(e){return e}provideLexer(e=this.block){return e?T.lex:T.lexInline}provideParser(e=this.block){return e?O.parse:O.parseInline}};function I(a,e){if(Array.isArray(e))for(let t=0;t<e.length;t++)a.push(e[t]);else a.push(e)}var H=class{defaults=M();options=this.setOptions;parse=this.parseMarkdown(!0);parseInline=this.parseMarkdown(!1);Parser=O;Renderer=_;TextRenderer=A;Lexer=T;Tokenizer=S;Hooks=$;constructor(...e){this.use(...e)}walkTokens(e,t){let n=[];for(let i of e)switch(I(n,t.call(this,i)),i.type){case"table":{let r=i;for(let o of r.header)I(n,this.walkTokens(o.tokens,t));for(let o of r.rows)for(let s of o)I(n,this.walkTokens(s.tokens,t));break}case"list":{let r=i;I(n,this.walkTokens(r.items,t));break}default:{let r=i;this.defaults.extensions?.childTokens?.[r.type]?this.defaults.extensions.childTokens[r.type].forEach(o=>{let s=r[o].flat(1/0);I(n,this.walkTokens(s,t))}):r.tokens&&I(n,this.walkTokens(r.tokens,t))}}return n}use(...e){let t=this.defaults.extensions||{renderers:{},childTokens:{}};return e.forEach(n=>{let i={...n};if(i.async=this.defaults.async||i.async||!1,n.extensions&&(n.extensions.forEach(r=>{if(!r.name)throw new Error("extension name required");if("renderer"in r){let o=t.renderers[r.name];o?t.renderers[r.name]=function(...s){let l=r.renderer.apply(this,s);return l===!1&&(l=o.apply(this,s)),l}:t.renderers[r.name]=r.renderer}if("tokenizer"in r){if(!r.level||r.level!=="block"&&r.level!=="inline")throw new Error("extension level must be 'block' or 'inline'");let o=t[r.level];o?o.unshift(r.tokenizer):t[r.level]=[r.tokenizer],r.start&&(r.level==="block"?t.startBlock?t.startBlock.push(r.start):t.startBlock=[r.start]:r.level==="inline"&&(t.startInline?t.startInline.push(r.start):t.startInline=[r.start]))}"childTokens"in r&&r.childTokens&&(t.childTokens[r.name]=r.childTokens)}),i.extensions=t),n.renderer){let r=this.defaults.renderer||new _(this.defaults);for(let o in n.renderer){if(!(o in r))throw new Error(`renderer '${o}' does not exist`);if(["options","parser"].includes(o))continue;let s=o,l=n.renderer[s],u=r[s];r[s]=(...c)=>{let p=l.apply(r,c);return p===!1&&(p=u.apply(r,c)),p||""}}i.renderer=r}if(n.tokenizer){let r=this.defaults.tokenizer||new S(this.defaults);for(let o in n.tokenizer){if(!(o in r))throw new Error(`tokenizer '${o}' does not exist`);if(["options","rules","lexer"].includes(o))continue;let s=o,l=n.tokenizer[s],u=r[s];r[s]=(...c)=>{let p=l.apply(r,c);return p===!1&&(p=u.apply(r,c)),p}}i.tokenizer=r}if(n.hooks){let r=this.defaults.hooks||new $;for(let o in n.hooks){if(!(o in r))throw new Error(`hook '${o}' does not exist`);if(["options","block"].includes(o))continue;let s=o,l=n.hooks[s],u=r[s];$.passThroughHooks.has(o)?r[s]=c=>{if(this.defaults.async&&$.passThroughHooksRespectAsync.has(o))return(async()=>{let d=await l.call(r,c);return u.call(r,d)})();let p=l.call(r,c);return u.call(r,p)}:r[s]=(...c)=>{if(this.defaults.async)return(async()=>{let d=await l.apply(r,c);return d===!1&&(d=await u.apply(r,c)),d})();let p=l.apply(r,c);return p===!1&&(p=u.apply(r,c)),p}}i.hooks=r}if(n.walkTokens){let r=this.defaults.walkTokens,o=n.walkTokens;i.walkTokens=function(s){let l=[];return l.push(o.call(this,s)),r&&I(l,r.call(this,s)),l}}this.defaults={...this.defaults,...i}}),this}setOptions(e){return this.defaults={...this.defaults,...e},this}lexer(e,t){return T.lex(e,t??this.defaults)}parser(e,t){return O.parse(e,t??this.defaults)}parseMarkdown(e){return(n,i)=>{let r={...i},o={...this.defaults,...r},s=this.onError(!!o.silent,!!o.async);if(this.defaults.async===!0&&r.async===!1)return s(new Error("marked(): The async option was set to true by an extension. Remove async: false from the parse options object to return a Promise."));if(typeof n>"u"||n===null)return s(new Error("marked(): input parameter is undefined or null"));if(typeof n!="string")return s(new Error("marked(): input parameter is of type "+Object.prototype.toString.call(n)+", string expected"));if(o.hooks&&(o.hooks.options=o,o.hooks.block=e),o.async)return(async()=>{let l=o.hooks?await o.hooks.preprocess(n):n,c=await(o.hooks?await o.hooks.provideLexer(e):e?T.lex:T.lexInline)(l,o),p=o.hooks?await o.hooks.processAllTokens(c):c;o.walkTokens&&await Promise.all(this.walkTokens(p,o.walkTokens));let f=await(o.hooks?await o.hooks.provideParser(e):e?O.parse:O.parseInline)(p,o);return o.hooks?await o.hooks.postprocess(f):f})().catch(s);try{o.hooks&&(n=o.hooks.preprocess(n));let u=(o.hooks?o.hooks.provideLexer(e):e?T.lex:T.lexInline)(n,o);o.hooks&&(u=o.hooks.processAllTokens(u)),o.walkTokens&&this.walkTokens(u,o.walkTokens);let p=(o.hooks?o.hooks.provideParser(e):e?O.parse:O.parseInline)(u,o);return o.hooks&&(p=o.hooks.postprocess(p)),p}catch(l){return s(l)}}}onError(e,t){return n=>{if(n.message+=`
+Please report this to https://github.com/markedjs/marked.`,e){let i="<p>An error occurred:</p><pre>"+P(n.message+"",!0)+"</pre>";return t?Promise.resolve(i):i}if(t)return Promise.reject(n);throw n}}};var B=new H;function g(a,e){return B.parse(a,e)}g.options=g.setOptions=function(a){return B.setOptions(a),g.defaults=B.defaults,J(g.defaults),g};g.getDefaults=M;g.defaults=w;function Le(...a){return B.use(...a),g.defaults=B.defaults,J(g.defaults),g}g.use=Le;g.walkTokens=function(a,e){return B.walkTokens(a,e)};g.parseInline=B.parseInline;g.Parser=O;g.parser=O.parse;g.Renderer=_;g.TextRenderer=A;g.Lexer=T;g.lexer=T.lex;g.Tokenizer=S;g.Hooks=$;g.parse=g;var qt=g.options,Zt=g.setOptions,vt=g.walkTokens,Ht=g.parseInline,Gt=g,Nt=O.parse,Qt=T.lex;
+
+if(__exports != exports)module.exports = exports;return module.exports}));
+    </script>
+    <script id="markdown">
+        // Renders Markdown as HTML, with marked. CommonMark trims a space
+        // from each end of a code span, and the places tables need those
+        // spaces to line up, so they are put back.
+        const markdown = new marked.Marked({
+            walkTokens(token) {
+                if (token.type === 'codespan') {
+                    const [, , text] = /^(`+)([^]*)\1$/.exec(token.raw)
+                    token.text = text.replaceAll('\n', ' ')
+                }
+            },
+        })
+    </script>
+    <script>
+        // A time in RFC 3339, in UTC, to the second: 2019-10-19T05:20:50Z.
+        function rfc3339(t) {
+            const iso = new Date(Number(t / 1000000n)).toISOString()
+
+            return `${iso.slice(0, 19)}Z`
+        }
+
+        // The cells of the clock: what each shows, and the places of the
+        // TimeCode that covers the same time, so that a tick can tell when
+        // it has changed. RFC 3339, to the second, covers the same time as
+        // a TCX, and the TC20 changes with every tick.
+        const cells = [
+            ['tc8', (t) => timecode(t, 8), 8],
+            ['tcx', (t) => timecode(t, 10), 10],
+            ['tc20', (t) => timecode(t, 20), null],
+            ['tc5', (t) => timecode(t, 5), 5],
+            ['bc5', (t) => bc(t, 5), 7],
+            ['bc8', (t) => bc(t, 8), 10],
+            ['rfc3339', rfc3339, 10],
+        ].map(([id, code, places]) => ({
+            element: document.getElementById(id),
+            code,
+            places,
+        }))
+
+        // A tick writes a cell when its code has changed: when the time the
+        // code covers began since the last tick, however long ago that was,
+        // as it may be when the browser slows the timer of a hidden page, or
+        // the computer sleeps.
+        let last = -Infinity
+
+        function tick() {
+            // The time, to the millisecond, and in nanoseconds since 1970,
+            // as the codes take it.
+            const milliseconds = Date.now()
+            const t = BigInt(milliseconds) * 1000000n
+
+            // A clock that is set back may cross a change again, so every
+            // cell is written.
+            const since = milliseconds < last ? -Infinity : last
+
+            for (const { element, code, places } of cells) {
+                if (places === null) {
+                    element.textContent = code(t)
+                    continue
+                }
+
+                const [begin] = span(milliseconds, places)
+
+                if (begin > since) {
+                    element.textContent = code(t)
+                }
+            }
+
+            last = milliseconds
+        }
+
+        // About ten ticks a second, each after a delay of its own, from 80
+        // to 125 ms, so that they fall at different points in each second,
+        // and the milliseconds of the TC20 don't repeat.
+        function run() {
+            tick()
+            setTimeout(run, 80 + Math.floor(Math.random() * 46))
+        }
+
+        run()
+
+        // The specification, rendered in place of its Markdown.
+        const specification = document.getElementById('spec')
+        document.querySelector('main').innerHTML =
+            markdown.parse(specification.textContent)
+    </script>
+</body>
+</html>

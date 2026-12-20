@@ -8,6 +8,10 @@ TimeCodes are sortable, short timestamps.
 - `rs/` has the Rust library and command line tool, built with Cargo.
 - `rosetta/` has small ports: ECMAScript 5, PostgreSQL, DuckDB, Bash, Go,
   Ruby and Python.
+- `website/` has a web page, in one file: the specification, under a clock
+  that shows the current time in TimeCodes. The page has copies of the
+  specification, of marked, which renders it, and of `website/timecode.js`,
+  the encoder of the clock; `just website` fills them in again.
 
 Implementations of the TimeCode specification are versioned separately from it
 but contain a constant indicating which version of the TimeCode spec they

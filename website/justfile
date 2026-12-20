@@ -1,0 +1,51 @@
+# Recipes for the website: a page, in one file, with copies of the
+# specification, of marked, which renders it, and of timecode.js, which
+# encodes the times of its clock.
+
+# Fills in the blocks of the page that are copies, from their files.
+fill:
+    #!/usr/bin/env bash
+    set -o errexit -o nounset -o pipefail
+    npm ci
+    # The lines between the tags of each block give way to its file, less
+    # the address of marked's source map, which the page doesn't have.
+    awk '
+        BEGIN {
+            files["markdown-parser"] = "node_modules/marked/lib/marked.umd.js"
+            files["spec"] = "../specification/index.md"
+            files["timecode"] = "timecode.js"
+        }
+        function copy(file) {
+            while ((status = (getline line < file)) > 0) {
+                if (line !~ /^\/\/# sourceMappingURL=/) {
+                    print line
+                }
+            }
+            if (status < 0) {
+                print "Cannot read " file "." > "/dev/stderr"
+                exit 1
+            }
+            close(file)
+            inside = 1
+        }
+        /<\/script>/ {
+            inside = 0
+        }
+        !inside {
+            print
+        }
+        match($0, /<script[^>]* id="[a-z-]+"/) {
+            id = substr($0, RSTART, RLENGTH)
+            sub(/.* id="/, "", id)
+            sub(/"$/, "", id)
+            if (id in files) {
+                copy(files[id])
+            }
+        }
+    ' index.html > index.html.new
+    mv index.html.new index.html
+
+# Tests the encoder of the page, its rendering, and its copies of files.
+test:
+    npm ci
+    npm test
